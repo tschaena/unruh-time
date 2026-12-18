@@ -10,7 +10,7 @@ See [SPEC.md](SPEC.md) for the full specification and milestones.
 - [x] M1 — Core, SQLite database, command line (`unruh`)
 - [x] M2 — Main window
 - [x] M3 — Mini window, tray, task picker (`Ctrl+Alt+G`)
-- [ ] M4 — Time slices view, split / reassign slices, move / merge tasks
+- [x] M4 — Time slices view, split / reassign slices, move / merge tasks
 - [ ] M5 — Absence detection
 - [ ] M6 — Report view, settings, single-file build
 
@@ -38,6 +38,13 @@ Closing the main window keeps Unruh Time running in the tray (exit from the
 tray menu). `Ctrl+Alt+G` opens the task picker from anywhere: type to find a
 task and press `Enter`, or type a new name to create and start it.
 `~2h` sets an estimate, `@10:30` or `@-15m` switches retroactively.
+
+Fixing time afterwards: open the **day view** (`Ctrl+D`, tray or mini
+window) or a task's **time slices** (`Ctrl+T`). There you can edit, add,
+delete, **split** (forgot to switch: split at the real switch time and give
+one part to another task) and **reassign** slices; double-click a gap to fill
+it. Tasks can be moved to another phase or merged into another task from the
+task list's context menu.
 
 If `Ctrl+Alt+G` is taken by another program (Google Drive uses it), pick
 another one via tray menu → "Change hotkey…" or:

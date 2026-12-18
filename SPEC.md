@@ -108,13 +108,18 @@ Status: **draft v1**, for review before implementation.
 - The same picker is used by the mini window ("switch") and the tray menu.
 
 ### 3.4 Time slices view
-- **Per task**: a panel (or dialog) listing all slices of the selected task:
+- **Per task**: a window listing all slices of the selected task:
   date, start, end, duration, note. Opened from the task list
-  (double-click on the actual time, context menu "Time slices…").
-- **Per day**: the day view (3.1) lists the slices of one day across all
-  tasks, with a gap indicator between slices.
-- In both views: add, edit (start / end / note), delete, split and reassign
-  slices (3.5); multi-select for reassigning several at once.
+  (context menu "Time slices…", `Ctrl+T`).
+- **Per day**: the day view lists the slices of one day across all tasks,
+  with gaps (untracked time ≥ 1 min) between them and the day's tracked and
+  untracked totals. Opened with the "Day view" button (`Ctrl+D`), from the
+  tray menu or the mini window's context menu; `Alt+←/→` changes the day.
+- In both views: add, edit (task / date / start / end / note), delete, split
+  and reassign slices (3.5); multi-select for reassigning or deleting several
+  at once. Double-click or `Enter` edits a slice; on a gap it adds a slice
+  that fills the gap. Wherever a task is chosen, typing a new name creates
+  it in the default phase.
 - Notes on slices are shown in exports.
 
 ### 3.5 Editing, splitting, moving, merging

@@ -13,6 +13,21 @@ public static class TimeInput
             ? value
             : throw new UnruhException($"Invalid time '{text}'. Use HH:mm, yyyy-MM-dd HH:mm or -15m.");
 
+    /// <summary>Parses a time of day ("9:30", "0930") on a given local day.</summary>
+    public static bool TryParseOn(DateOnly day, string? text, TimeZoneInfo zone, out DateTimeOffset value)
+    {
+        value = default;
+        if (string.IsNullOrWhiteSpace(text)
+            || !TimeOnly.TryParseExact(text.Trim(), TimeFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+        {
+            return false;
+        }
+
+        var local = day.ToDateTime(time);
+        value = new DateTimeOffset(local, zone.GetUtcOffset(local));
+        return true;
+    }
+
     public static bool TryParse(string? text, DateTimeOffset nowUtc, TimeZoneInfo zone, out DateTimeOffset value)
     {
         value = default;

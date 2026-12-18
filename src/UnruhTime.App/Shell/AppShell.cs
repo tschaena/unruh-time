@@ -26,6 +26,8 @@ public sealed class AppShell : IDisposable
     private readonly GlobalHotkey _hotkeys = new();
     private readonly System.Windows.Threading.DispatcherTimer _settingsWatch;
     private PickerWindow? _picker;
+    private SlicesWindow? _dayView;
+    private readonly Dictionary<long, SlicesWindow> _sliceWindows = [];
     private bool _exiting;
     private Hotkey _pickerHotkey = Hotkey.Default;
     private string? _hotkeySetting;
@@ -51,9 +53,12 @@ public sealed class AppShell : IDisposable
                 _app.Settings.SetBool(TrayHintShownKey, true);
             }
         };
-        ((MainViewModel)_main.DataContext).ToggleMiniRequested += (_, _) => ToggleMiniWindow();
+        var mainViewModel = (MainViewModel)_main.DataContext;
+        mainViewModel.ToggleMiniRequested += (_, _) => ToggleMiniWindow();
+        mainViewModel.ShowDayViewRequested += (_, _) => ShowDayView();
+        mainViewModel.ShowSlicesRequested += (_, task) => ShowSlices(task);
 
-        _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText);
+        _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView);
         _mini = new MiniWindow(_miniViewModel) { Icon = AppIcons.WindowIcon };
         _mini.HideRequested += (_, _) => SetMiniVisible(false);
         _mini.Moved += (_, _) => SaveMiniPosition();
@@ -189,6 +194,44 @@ public sealed class AppShell : IDisposable
         _picker.Activate();
     }
 
+    /// <summary>Opens (or brings to front) the day view for today.</summary>
+    public void ShowDayView()
+    {
+        if (_dayView is null)
+        {
+            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_app.Clock.GetUtcNow(), _app.Clock.LocalTimeZone).Date);
+            _dayView = new SlicesWindow(SlicesViewModel.ForDay(_app, _notifier, today));
+            _dayView.Closed += (_, _) => _dayView = null;
+            _dayView.Show();
+        }
+
+        Bring(_dayView);
+    }
+
+    /// <summary>Opens (or brings to front) the time slices window of a task.</summary>
+    public void ShowSlices(TaskItem task)
+    {
+        if (!_sliceWindows.TryGetValue(task.Id, out var window))
+        {
+            window = new SlicesWindow(SlicesViewModel.ForTask(_app, _notifier, task));
+            _sliceWindows[task.Id] = window;
+            window.Closed += (_, _) => _sliceWindows.Remove(task.Id);
+            window.Show();
+        }
+
+        Bring(window);
+    }
+
+    private static void Bring(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+    }
+
     public void StopTracking()
     {
         try
@@ -209,6 +252,12 @@ public sealed class AppShell : IDisposable
     {
         _exiting = true;
         _picker?.Close();
+        _dayView?.Close();
+        foreach (var w in _sliceWindows.Values.ToList())
+        {
+            w.Close();
+        }
+
         _main.Close();
         _mini.Close();
         Application.Current.Shutdown();

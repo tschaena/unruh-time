@@ -20,6 +20,7 @@ public sealed partial class MiniViewModel : ObservableObject
     private readonly Action _openPicker;
     private readonly Action _openMain;
     private readonly Func<string> _hotkeyText;
+    private readonly Action _openDayView;
     private readonly DispatcherTimer _timer;
     private RunningSlice? _running;
     private RunningSlice? _last;
@@ -27,8 +28,9 @@ public sealed partial class MiniViewModel : ObservableObject
     private DateTimeOffset _loadedAt;
     private int _ticks;
 
-    public MiniViewModel(UnruhApp app, ChangeNotifier notifier, Action openPicker, Action openMain, Func<string> hotkeyText)
+    public MiniViewModel(UnruhApp app, ChangeNotifier notifier, Action openPicker, Action openMain, Func<string> hotkeyText, Action openDayView)
     {
+        _openDayView = openDayView;
         _hotkeyText = hotkeyText;
         _app = app;
         _notifier = notifier;
@@ -145,4 +147,7 @@ public sealed partial class MiniViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenMain() => _openMain();
+
+    [RelayCommand]
+    private void OpenDayView() => _openDayView();
 }

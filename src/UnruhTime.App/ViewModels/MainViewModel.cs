@@ -49,13 +49,19 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised when the user wants to show or hide the mini window.</summary>
     public event EventHandler? ToggleMiniRequested;
 
+    /// <summary>Raised to open the time slices of a task.</summary>
+    public event EventHandler<TaskItem>? ShowSlicesRequested;
+
+    /// <summary>Raised to open the day view.</summary>
+    public event EventHandler? ShowDayViewRequested;
+
     public string DatabasePath => _app.Database.Path;
 
     [ObservableProperty]
     public partial PhaseItem? SelectedPhase { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartStopCommand), nameof(EditTaskCommand), nameof(ToggleDoneCommand), nameof(DeleteTaskCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartStopCommand), nameof(EditTaskCommand), nameof(ToggleDoneCommand), nameof(DeleteTaskCommand), nameof(ShowSlicesCommand), nameof(MoveToPhaseCommand), nameof(MergeIntoCommand))]
     public partial TaskRow? SelectedTask { get; set; }
 
     [ObservableProperty]
@@ -423,6 +429,65 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void ToggleMini() => ToggleMiniRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
+    private void ShowDayView() => ShowDayViewRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand(CanExecute = nameof(HasTask))]
+    private void ShowSlices(TaskRow? row)
+    {
+        if ((row ?? SelectedTask) is { } r)
+        {
+            ShowSlicesRequested?.Invoke(this, r.Task);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTask))]
+    private void MoveToPhase(TaskRow? row)
+    {
+        row ??= SelectedTask;
+        if (row is null)
+        {
+            return;
+        }
+
+        var phases = _app.Phases.List().Where(p => p.Id != row.Task.PhaseId).ToList();
+        if (phases.Count == 0)
+        {
+            MessageBox.Show(Owner!, "There is no other phase. Create one with \"New phase…\" first.", "Move task", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var target = ChooserDialog.ChoosePhase(Owner, "Move task", $"Move '{row.Name}' with all its time slices to phase:", phases);
+        if (target is not null)
+        {
+            Run(() => _app.Tasks.MoveToPhase(row.Id, target.Id));
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTask))]
+    private void MergeInto(TaskRow? row)
+    {
+        row ??= SelectedTask;
+        if (row is null)
+        {
+            return;
+        }
+
+        var choices = TaskChoices.Load(_app, exclude: row.Id);
+        var targetId = ChooserDialog.ChooseTask(
+            Owner,
+            "Merge task",
+            $"Merge '{row.Name}' into task (its time slices move there, planned times are added, '{row.Name}' is deleted):",
+            choices,
+            _app,
+            allowCreate: false,
+            okText: "Merge");
+        if (targetId is not null)
+        {
+            Run(() => _app.Tasks.Merge(row.Id, targetId.Value));
+        }
+    }
 
     // ---- helpers -------------------------------------------------------------------------
 

@@ -14,6 +14,8 @@
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewTaskCommand}" />
         <KeyBinding Key="F2" Command="{Binding EditTaskCommand}" />
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="D" Modifiers="Ctrl" Command="{Binding ShowDayViewCommand}" />
+        <KeyBinding Key="T" Modifiers="Ctrl" Command="{Binding ShowSlicesCommand}" />
         <KeyBinding Key="F" Modifiers="Ctrl" Command="{Binding FocusSearchCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
     </Window.InputBindings>
 
@@ -70,6 +72,8 @@
             <Button Content="Set as default" Margin="8,0,0,0" Command="{Binding SetDefaultPhaseCommand}"
                     ToolTip="New tasks are created in the default phase" />
             <Button Content="New phase…" Margin="8,0,0,0" Command="{Binding NewPhaseCommand}" />
+            <Button DockPanel.Dock="Right" Content="Day view" Margin="0,0,8,0" Command="{Binding ShowDayViewCommand}"
+                    ToolTip="All time slices of a day, with gaps (Ctrl+D)" />
             <Button DockPanel.Dock="Right" Content="New task" Command="{Binding NewTaskCommand}"
                     Style="{DynamicResource AccentButtonStyle}" ToolTip="Ctrl+N" />
         </DockPanel>
@@ -127,6 +131,10 @@
                     <MenuItem Header="Start / stop" Command="{Binding StartStopCommand}" InputGestureText="Enter" />
                     <MenuItem Header="Edit…" Command="{Binding EditTaskCommand}" InputGestureText="F2" />
                     <MenuItem Header="Mark done / reopen" Command="{Binding ToggleDoneCommand}" />
+                    <MenuItem Header="Time slices…" Command="{Binding ShowSlicesCommand}" InputGestureText="Ctrl+T" />
+                    <Separator />
+                    <MenuItem Header="Move to phase…" Command="{Binding MoveToPhaseCommand}" />
+                    <MenuItem Header="Merge into…" Command="{Binding MergeIntoCommand}" />
                     <Separator />
                     <MenuItem Header="Delete…" Command="{Binding DeleteTaskCommand}" InputGestureText="Del" />
                 </ContextMenu>

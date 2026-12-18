@@ -20,6 +20,7 @@ public sealed class TrayIcon : IDisposable
         var switchItem = new ToolStripMenuItem("Switch task…", null, (_, _) => shell.ShowTaskPicker());
         menu.Items.Add(switchItem);
         menu.Items.Add(_stopItem);
+        menu.Items.Add(new ToolStripMenuItem("Day view…", null, (_, _) => shell.ShowDayView()));
         menu.Items.Add(_miniItem);
         menu.Items.Add(new ToolStripMenuItem("Change hotkey…", null, (_, _) => shell.ChangeHotkey()));
         menu.Items.Add(new ToolStripSeparator());
