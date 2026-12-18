@@ -1,0 +1,263 @@
+<UserControl x:Class="UnruhTime.App.Views.SlicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:UnruhTime.App.ViewModels"
+             xmlns:local="clr-namespace:UnruhTime.App.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:SlicesViewModel}">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <Style x:Key="StatLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+        </Style>
+        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Padding" Value="10,5" />
+        </Style>
+
+        <!-- A slice card -->
+        <DataTemplate x:Key="SliceTemplate" DataType="{x:Type vm:SliceRow}">
+            <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Time" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{Binding Brush}" CornerRadius="2" />
+                <StackPanel Grid.Column="1" Margin="12,6,20,6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DateText}" Style="{StaticResource StatLabel}"
+                               Visibility="{Binding HasDate, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding TimeText}" FontFamily="Segoe UI Variable Text, Segoe UI"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="0,6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding TaskName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding DataContext.IsDayView, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVisibility}}" />
+                        <Border Margin="8,0,0,0" Padding="6,0" CornerRadius="4" VerticalAlignment="Center"
+                                Background="{DynamicResource ControlAltFillColorSecondaryBrush}"
+                                Visibility="{Binding HasPhase, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding PhaseText}" FontSize="11" />
+                        </Border>
+                        <Border Margin="8,0,0,0" Padding="6,0" CornerRadius="4" VerticalAlignment="Center"
+                                Background="{StaticResource RunningBrush}"
+                                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="running" FontSize="11" Foreground="White" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Note}" Style="{StaticResource StatLabel}" FontSize="12" TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+                <TextBlock Grid.Column="3" Text="{Binding DurationText}" FontSize="15" FontWeight="SemiBold"
+                           FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center" Margin="16,0,8,0" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- A gap between two slices -->
+        <DataTemplate x:Key="GapTemplate" DataType="{x:Type vm:SliceRow}">
+            <Grid Margin="0,0" Opacity="0.75">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Time" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Rectangle Width="2" HorizontalAlignment="Center" StrokeDashArray="2 2" StrokeThickness="2"
+                           Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding TimeText}" Margin="12,4,20,4" FontSize="12"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Untracked" FontStyle="Italic" FontSize="12"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
+                    <Button Content="Fill…" Margin="12,0,0,0" Padding="8,1" FontSize="12" MinHeight="0"
+                            Command="{Binding DataContext.FillGapCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                            CommandParameter="{Binding}" ToolTip="Add a slice for this time" />
+                </StackPanel>
+                <TextBlock Grid.Column="3" Text="{Binding DurationText}" FontSize="12" Margin="16,0,8,0"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
+
+        <local:SliceTemplateSelector x:Key="TemplateSelector"
+                                     SliceTemplate="{StaticResource SliceTemplate}"
+                                     GapTemplate="{StaticResource GapTemplate}" />
+    </UserControl.Resources>
+
+    <UserControl.InputBindings>
+        <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding PreviousDayCommand}" />
+        <KeyBinding Key="Right" Modifiers="Alt" Command="{Binding NextDayCommand}" />
+        <KeyBinding Key="N" Modifiers="Ctrl+Shift" Command="{Binding AddCommand}" />
+    </UserControl.InputBindings>
+
+    <Grid Margin="0,12,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Heading and figures -->
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,4,0">
+                <StackPanel Margin="24,0,0,0">
+                    <TextBlock Text="TRACKED" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding TrackedText}" Style="{StaticResource StatValue}" />
+                </StackPanel>
+                <StackPanel Margin="24,0,0,0" Visibility="{Binding IsDayView, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="UNTRACKED" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding GapsText}" Style="{StaticResource StatValue}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <StackPanel Margin="24,0,0,0">
+                    <TextBlock Text="SLICES" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding CountText}" Style="{StaticResource StatValue}" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsDayView, Converter={StaticResource BoolToVisibility}}">
+                    <Button Style="{StaticResource IconButton}" Command="{Binding PreviousDayCommand}" ToolTip="Previous day (Alt+Left)">
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE76B;" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Margin="4,0,0,0" Command="{Binding NextDayCommand}" ToolTip="Next day (Alt+Right)">
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE76C;" />
+                    </Button>
+                </StackPanel>
+                <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" Margin="14,0,12,0"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                <Button Content="Today" Command="{Binding TodayCommand}" VerticalAlignment="Center" Padding="10,4">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsDayView}" Value="True" />
+                                        <Condition Binding="{Binding IsToday}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+
+        </DockPanel>
+
+        <!-- Timeline -->
+        <Border Grid.Row="1" Margin="0,14,0,0" Padding="14,10" CornerRadius="8"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                Visibility="{Binding IsDayView, Converter={StaticResource BoolToVisibility}}">
+            <local:DayTimeline x:Name="Timeline"
+                               Segments="{Binding Segments}" DayStart="{Binding DayStart}" Now="{Binding TimelineNow}"
+                               SelectedSliceId="{Binding SelectedSliceId}" />
+        </Border>
+
+        <!-- Actions -->
+        <DockPanel Grid.Row="2" Margin="0,14,0,8" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding DeleteCommand}" ToolTip="Delete (Del)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Delete" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding ReassignCommand}" ToolTip="Move the selected slices to another task">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8AB;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Reassign" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding SplitCommand}" ToolTip="Split the slice and give one part to another task">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C6;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Split" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding EditCommand}" ToolTip="Edit (Enter or double-click)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70F;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Edit" />
+                </StackPanel>
+            </Button>
+            <Button DockPanel.Dock="Left" Command="{Binding AddCommand}" Padding="10,5" ToolTip="Add a time slice (Ctrl+Shift+N)"
+                    Style="{DynamicResource AccentButtonStyle}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="Add slice" />
+                </StackPanel>
+            </Button>
+        </DockPanel>
+
+        <!-- Slices -->
+        <Border Grid.Row="3" CornerRadius="8" Padding="4"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <Grid>
+                <ListBox x:Name="List" ItemsSource="{Binding Rows}" SelectionMode="Extended"
+                         ItemTemplateSelector="{StaticResource TemplateSelector}"
+                         Background="Transparent" BorderThickness="0"
+                         Grid.IsSharedSizeScope="True"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         HorizontalContentAlignment="Stretch"
+                         SelectionChanged="List_SelectionChanged" PreviewKeyDown="List_PreviewKeyDown">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="8,2" />
+                            <EventSetter Event="MouseDoubleClick" Handler="Item_DoubleClick" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Edit… / fill gap…" Command="{Binding EditCommand}" InputGestureText="Enter" />
+                            <MenuItem Header="Split…" Command="{Binding SplitCommand}" />
+                            <MenuItem Header="Reassign…" Command="{Binding ReassignCommand}" />
+                            <Separator />
+                            <MenuItem Header="Delete…" Command="{Binding DeleteCommand}" InputGestureText="Del" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
+
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="24"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="Nothing tracked on this day." />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsTaskView}" Value="True">
+                                    <Setter Property="Text" Value="No time slices for this task yet." />
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsTaskView}" Value="True" />
+                                        <Condition Binding="{Binding HasTask}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Text" Value="Select a task on the Tasks tab to see its time slices." />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

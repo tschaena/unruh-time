@@ -62,6 +62,15 @@ public static partial class Duration
         return $"{sign}{totalMinutes / 60}:{totalMinutes % 60:00}";
     }
 
+    /// <summary>"2:05:09", "-0:30:00", "0:00:42".</summary>
+    public static string FormatHms(TimeSpan value)
+    {
+        var totalSeconds = (long)Math.Round(value.TotalSeconds, MidpointRounding.AwayFromZero);
+        var sign = totalSeconds < 0 ? "-" : string.Empty;
+        totalSeconds = Math.Abs(totalSeconds);
+        return $"{sign}{totalSeconds / 3600}:{totalSeconds / 60 % 60:00}:{totalSeconds % 60:00}";
+    }
+
     /// <summary>Decimal hours with two decimals, invariant culture: "2.08".</summary>
     public static string FormatHours(TimeSpan value)
         => Math.Round(value.TotalHours, 2, MidpointRounding.AwayFromZero).ToString("0.00", CultureInfo.InvariantCulture);

@@ -28,8 +28,8 @@ public partial class SliceDialog : Window
 
         var zone = app.Clock.LocalTimeZone;
         DateBox.SelectedDate = day.ToDateTime(TimeOnly.MinValue);
-        StartBox.Text = start is { } s ? TimeZoneInfo.ConvertTime(s, zone).ToString("HH:mm") : string.Empty;
-        EndBox.Text = end is { } e ? TimeZoneInfo.ConvertTime(e, zone).ToString("HH:mm") : string.Empty;
+        StartBox.Text = start is { } s ? TimeZoneInfo.ConvertTime(s, zone).ToString("HH:mm:ss") : string.Empty;
+        EndBox.Text = end is { } e ? TimeZoneInfo.ConvertTime(e, zone).ToString("HH:mm:ss") : string.Empty;
         NoteBox.Text = existing?.Slice.Note ?? string.Empty;
 
         if (existing?.Slice.IsRunning == true)
@@ -64,7 +64,7 @@ public partial class SliceDialog : Window
             var day = DateOnly.FromDateTime(date);
             if (!TimeInput.TryParseOn(day, StartBox.Text, zone, out var start))
             {
-                throw new UnruhException($"'{StartBox.Text}' is not a valid start time. Use HH:mm.");
+                throw new UnruhException($"'{StartBox.Text}' is not a valid start time. Use HH:mm or HH:mm:ss.");
             }
 
             DateTimeOffset? end = null;
@@ -72,7 +72,7 @@ public partial class SliceDialog : Window
             {
                 if (!TimeInput.TryParseOn(day, EndBox.Text, zone, out var parsedEnd))
                 {
-                    throw new UnruhException($"'{EndBox.Text}' is not a valid end time. Use HH:mm.");
+                    throw new UnruhException($"'{EndBox.Text}' is not a valid end time. Use HH:mm or HH:mm:ss.");
                 }
 
                 // an end before the start means the slice runs past midnight

@@ -292,7 +292,17 @@ public static class Program
     private static readonly (string Key, string Description, string Default, Func<string, string> Normalize)[] KnownSettings =
     [
         (SettingKeys.PickerHotkey, "Global hotkey for the task picker", Hotkey.Default.ToString(), v => Hotkey.Parse(v).ToString()),
+        (AbsenceSettings.EnabledKey, "Detect absences while a task runs (true/false)", "true", ParseBool),
+        (AbsenceSettings.ThresholdKey, "Minutes without input that count as absence (1-240)", "5",
+            v => AbsenceSettings.ParseThreshold(v).TotalMinutes.ToString(System.Globalization.CultureInfo.InvariantCulture)),
     ];
+
+    private static string ParseBool(string value) => value.Trim().ToLowerInvariant() switch
+    {
+        "true" or "yes" or "on" or "1" => "true",
+        "false" or "no" or "off" or "0" => "false",
+        _ => throw new UnruhException($"'{value}' is not a valid value. Use true or false."),
+    };
 
     private static Command ConfigCommand()
     {

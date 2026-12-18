@@ -11,7 +11,7 @@ See [SPEC.md](SPEC.md) for the full specification and milestones.
 - [x] M2 — Main window
 - [x] M3 — Mini window, tray, task picker (`Ctrl+Alt+G`)
 - [x] M4 — Time slices view, split / reassign slices, move / merge tasks
-- [ ] M5 — Absence detection
+- [x] M5 — Absence detection
 - [ ] M6 — Report view, settings, single-file build
 
 ## Build and test
@@ -39,12 +39,18 @@ tray menu). `Ctrl+Alt+G` opens the task picker from anywhere: type to find a
 task and press `Enter`, or type a new name to create and start it.
 `~2h` sets an estimate, `@10:30` or `@-15m` switches retroactively.
 
-Fixing time afterwards: open the **day view** (`Ctrl+D`, tray or mini
-window) or a task's **time slices** (`Ctrl+T`). There you can edit, add,
-delete, **split** (forgot to switch: split at the real switch time and give
-one part to another task) and **reassign** slices; double-click a gap to fill
-it. Tasks can be moved to another phase or merged into another task from the
-task list's context menu.
+Fixing time afterwards: open the **Day** tab (`Ctrl+D`, tray or mini
+window) or the **Time slices** tab of a task (`Ctrl+T`). There you can edit,
+add, delete, **split** (forgot to switch: drag the slider to the real switch
+time and give one part to another task) and **reassign** slices; "Fill…" on
+a gap adds a slice for it. Tasks can be moved to another phase or merged into
+another task from the task list's context menu.
+
+Absence detection: after 5 minutes without keyboard or mouse input (also
+lock screen and sleep) while a task runs, Unruh Time asks on your return
+whether to keep the time, discard it or assign it to another task (e.g. a
+meeting). Change it with `unruh config set absence.thresholdMinutes 10` or
+switch it off in the tray menu ("Detect absence").
 
 If `Ctrl+Alt+G` is taken by another program (Google Drive uses it), pick
 another one via tray menu → "Change hotkey…" or:

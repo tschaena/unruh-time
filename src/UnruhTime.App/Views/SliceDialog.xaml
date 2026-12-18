@@ -13,9 +13,9 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="90" />
+                <ColumnDefinition Width="100" />
                 <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="90" />
+                <ColumnDefinition Width="100" />
             </Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="Date" Margin="0,0,0,4" />
@@ -31,7 +31,7 @@
             </StackPanel>
         </Grid>
         <TextBlock x:Name="TimeHint" FontSize="11" Opacity="0.6" Margin="0,2,0,0" TextWrapping="Wrap"
-                   Text="Times as HH:mm. An end before the start means the next day." />
+                   Text="Times as HH:mm or HH:mm:ss. An end before the start means the next day." />
 
         <TextBlock Text="Note" Margin="0,12,0,4" />
         <TextBox x:Name="NoteBox" />

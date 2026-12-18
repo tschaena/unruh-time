@@ -62,11 +62,13 @@ Status: **draft v1**, for review before implementation.
 - Phase selector (defaults to the default phase) and a "set as default" action.
 - Task list: name, planned, actual, difference, progress bar
   (turns a warning colour above 100 %), status.
+- Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`) and
+  **Time slices** of the selected task (`Ctrl+3` / `Ctrl+T`); no separate
+  windows.
 - Running task is highlighted; elapsed time updates live.
+- Durations and times are shown with seconds (`h:mm:ss`, `HH:mm:ss`).
 - Start/stop by double-click or button; context menu for task actions (3.5).
 - Filter: show / hide done tasks. Search box.
-- **Day view / timeline**: list of time slices for a chosen day, with
-  task, start, end, duration — the place to correct and split slices.
 
 ### 3.2 Mini window
 - Small, borderless, **always on top**, draggable; position is remembered.
@@ -108,13 +110,15 @@ Status: **draft v1**, for review before implementation.
 - The same picker is used by the mini window ("switch") and the tray menu.
 
 ### 3.4 Time slices view
-- **Per task**: a window listing all slices of the selected task:
-  date, start, end, duration, note. Opened from the task list
-  (context menu "Time slices…", `Ctrl+T`).
-- **Per day**: the day view lists the slices of one day across all tasks,
-  with gaps (untracked time ≥ 1 min) between them and the day's tracked and
-  untracked totals. Opened with the "Day view" button (`Ctrl+D`), from the
-  tray menu or the mini window's context menu; `Alt+←/→` changes the day.
+- **Per task** (Time slices tab): all slices of the selected task, newest
+  first, as cards with date, start, end, duration and note; the tab follows
+  the selection on the Tasks tab (context menu "Time slices…", `Ctrl+T`).
+- **Per day** (Day tab): a timeline bar of the day (one colour per task,
+  hour scale, "now" marker; click a block to select its slice) and the
+  slices of the day as cards, with gaps (untracked time ≥ 1 min) between
+  them and the day's tracked / untracked totals. Opened with `Ctrl+D`, from
+  the tray menu or the mini window's context menu; `Alt+←/→` changes the
+  day.
 - In both views: add, edit (task / date / start / end / note), delete, split
   and reassign slices (3.5); multi-select for reassigning or deleting several
   at once. Double-click or `Enter` edits a slice; on a gap it adds a slice
@@ -125,10 +129,11 @@ Status: **draft v1**, for review before implementation.
 ### 3.5 Editing, splitting, moving, merging
 - **Edit task**: rename, change planned time, description, status.
 - **Edit time slice**: change start / end / note, delete.
-- **Split time slice** (the "forgot to switch" fix):
-  pick a slice, choose a split time → the part after (or before) that time is
-  assigned to another task (existing or newly created). Splitting at several
-  points is possible by repeating.
+- **Split time slice** (the "forgot to switch" fix): pick a slice, drag a
+  slider (or type the time, to the second) to where you actually switched;
+  a bar shows both parts with their durations. Each part gets a task
+  (existing or newly created); the part before keeps the original task by
+  default. Splitting at several points is possible by repeating.
 - **Reassign time slice**: move one or more slices to another task.
 - **Add manual slice**: add a time slice for a task with start/end
   (rejected if it overlaps).
@@ -150,12 +155,17 @@ Status: **draft v1**, for review before implementation.
   3. **Assign to another task** — the away period becomes a slice of a
      chosen / new task (e.g. "Meeting"); tracking of the original task
      resumes now.
-- If the user doesn't answer, the timer keeps running unchanged; the dialog
-  stays until answered.
-- Sleep / shutdown: on resume the same dialog appears for the sleep period.
-  If the app was closed while a timer was running, the slice is stopped at
-  the last recorded heartbeat (written every minute) and the user is informed
-  on next start.
+- Default answer: Discard. If the user doesn't answer, the timer keeps
+  running unchanged; the dialog stays until answered (closing it = keep).
+  Further absences wait until the open dialog is answered.
+- Lock screen, sleep and hibernate count as no input; a sleep period is also
+  detected when the PC is woken with a key press.
+- If the app was not running while a timer was running (closed, crashed),
+  the next start shows the same dialog for the period since the last
+  heartbeat (written every minute while the user is active).
+- No absence is reported if the task was stopped or switched meanwhile.
+- Settings: `unruh config set absence.thresholdMinutes 10`,
+  `absence.enabled false`; tray menu "Detect absence" toggles it.
 
 ### 3.7 Report
 - Per phase: table with task, planned, actual, difference (h and %),
@@ -166,8 +176,8 @@ Status: **draft v1**, for review before implementation.
 
 ### 3.8 Tray icon and settings
 - Tray icon shows running/stopped state; tooltip = running task and time.
-- Menu: show main window, task picker, stop, show/hide mini window,
-  change hotkey, exit.
+- Menu: show main window, task picker, stop, day view, show/hide mini
+  window, change hotkey, detect absence, exit.
 - Left click on the tray icon opens the main window.
 - Closing the main window hides it to the tray (a one-time balloon explains
   this); the app ends only via "Exit". `--minimized` starts without the main
@@ -210,7 +220,9 @@ global option: --db <path>   (or environment variable UNRUH_DB)
 - `<task>` may be the exact name or a unique part of it (case-insensitive).
 - `--at` accepts `HH:mm` (today), `yyyy-MM-dd HH:mm` or `-15m`; `start --at`
   is the retroactive switch.
-- `config` settings: `hotkey.picker` (default `Ctrl+Alt+G`).
+- `config` settings: `hotkey.picker` (default `Ctrl+Alt+G`),
+  `absence.enabled` (default `true`), `absence.thresholdMinutes`
+  (default `5`).
 - Exit code ≠ 0 and a readable message on errors.
 - `import` is idempotent per task name: an existing task with the same name in
   the target phase is updated (planned, description), not duplicated.

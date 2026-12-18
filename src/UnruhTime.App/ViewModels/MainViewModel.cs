@@ -30,6 +30,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _app = app;
         _notifier = notifier;
+        DayView = SlicesViewModel.ForDay(app, notifier, DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), app.Clock.LocalTimeZone).Date));
+        TaskSlices = SlicesViewModel.ForTask(app, notifier, null);
         _notifier.Changed += (_, _) => Reload();
         TasksView = CollectionViewSource.GetDefaultView(Tasks);
         TasksView.Filter = FilterTask;
@@ -49,11 +51,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised when the user wants to show or hide the mini window.</summary>
     public event EventHandler? ToggleMiniRequested;
 
-    /// <summary>Raised to open the time slices of a task.</summary>
-    public event EventHandler<TaskItem>? ShowSlicesRequested;
+    /// <summary>The day tab.</summary>
+    public SlicesViewModel DayView { get; }
 
-    /// <summary>Raised to open the day view.</summary>
-    public event EventHandler? ShowDayViewRequested;
+    /// <summary>The time slices tab (follows the selected task).</summary>
+    public SlicesViewModel TaskSlices { get; }
+
+    /// <summary>0 = tasks, 1 = day, 2 = time slices.</summary>
+    [ObservableProperty]
+    public partial int SelectedTab { get; set; }
 
     public string DatabasePath => _app.Database.Path;
 
@@ -234,7 +240,7 @@ public sealed partial class MainViewModel : ObservableObject
         var actual = Tasks.Aggregate(TimeSpan.Zero, (sum, r) => sum + r.Actual);
         var diff = actual - planned;
         var sign = diff > TimeSpan.Zero ? "+" : string.Empty;
-        TotalsText = $"{Tasks.Count} tasks   ·   planned {Duration.FormatHm(planned)}   ·   actual {Duration.FormatHm(actual)}   ·   difference {sign}{Duration.FormatHm(diff)}";
+        TotalsText = $"{Tasks.Count} tasks   ·   planned {Duration.FormatHms(planned)}   ·   actual {Duration.FormatHms(actual)}   ·   difference {sign}{Duration.FormatHms(diff)}";
     }
 
     private bool FilterTask(object item)
@@ -381,7 +387,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var tracked = row.Actual > TimeSpan.Zero
-            ? $"\n\nThis also deletes {Duration.FormatHm(row.Actual)} of tracked time."
+            ? $"\n\nThis also deletes {Duration.FormatHms(row.Actual)} of tracked time."
             : string.Empty;
         var answer = MessageBox.Show(
             Owner,
@@ -431,14 +437,36 @@ public sealed partial class MainViewModel : ObservableObject
     private void ToggleMini() => ToggleMiniRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
-    private void ShowDayView() => ShowDayViewRequested?.Invoke(this, EventArgs.Empty);
+    public void ShowDayView()
+    {
+        DayView.TodayCommand.Execute(null);
+        SelectedTab = 1;
+    }
+
+    [RelayCommand]
+    private void SelectTab(string index) => SelectedTab = int.Parse(index);
 
     [RelayCommand(CanExecute = nameof(HasTask))]
     private void ShowSlices(TaskRow? row)
     {
         if ((row ?? SelectedTask) is { } r)
         {
-            ShowSlicesRequested?.Invoke(this, r.Task);
+            ShowSlicesOf(r.Task);
+        }
+    }
+
+    /// <summary>Opens the time slices tab for a task.</summary>
+    public void ShowSlicesOf(TaskItem task)
+    {
+        TaskSlices.ShowTask(task);
+        SelectedTab = 2;
+    }
+
+    partial void OnSelectedTaskChanged(TaskRow? value)
+    {
+        if (value is not null)
+        {
+            TaskSlices?.ShowTask(value.Task);
         }
     }
 

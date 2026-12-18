@@ -26,8 +26,9 @@ public sealed class AppShell : IDisposable
     private readonly GlobalHotkey _hotkeys = new();
     private readonly System.Windows.Threading.DispatcherTimer _settingsWatch;
     private PickerWindow? _picker;
-    private SlicesWindow? _dayView;
-    private readonly Dictionary<long, SlicesWindow> _sliceWindows = [];
+    private readonly AbsenceMonitor _absence;
+    private readonly Queue<Absence> _pendingAbsences = new();
+    private AwayDialog? _awayDialog;
     private bool _exiting;
     private Hotkey _pickerHotkey = Hotkey.Default;
     private string? _hotkeySetting;
@@ -55,8 +56,6 @@ public sealed class AppShell : IDisposable
         };
         var mainViewModel = (MainViewModel)_main.DataContext;
         mainViewModel.ToggleMiniRequested += (_, _) => ToggleMiniWindow();
-        mainViewModel.ShowDayViewRequested += (_, _) => ShowDayView();
-        mainViewModel.ShowSlicesRequested += (_, task) => ShowSlices(task);
 
         _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView);
         _mini = new MiniWindow(_miniViewModel) { Icon = AppIcons.WindowIcon };
@@ -66,6 +65,9 @@ public sealed class AppShell : IDisposable
         _tray = new TrayIcon(this);
         _miniViewModel.Updated += (_, _) => _tray.Update(_miniViewModel.IsRunning, _miniViewModel.Tooltip);
         _tray.Update(_miniViewModel.IsRunning, _miniViewModel.Tooltip);
+
+        _absence = new AbsenceMonitor(app);
+        _absence.AbsenceDetected += (_, absence) => ShowAbsence(absence);
 
         // Pick up a hotkey changed with "unruh config set hotkey.picker ..." while the app runs.
         _settingsWatch = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
@@ -101,6 +103,48 @@ public sealed class AppShell : IDisposable
 
         ApplyHotkeyFromSettings(notify: true);
         _settingsWatch.Start();
+
+        // Tracking went on while the app was closed (or crashed)? Ask what to do with that time.
+        if (_app.Absence.CheckAfterStart(_app.Tracking) is { } missed)
+        {
+            ShowAbsence(missed);
+        }
+
+        _absence.Start();
+    }
+
+    /// <summary>Whether absence detection is on (tray menu checkbox).</summary>
+    public bool IsAbsenceDetectionEnabled
+    {
+        get => _app.Absence.Enabled;
+        set
+        {
+            _app.Settings.SetBool(AbsenceSettings.EnabledKey, value);
+            _absence.Check();
+        }
+    }
+
+    /// <summary>Shows the "welcome back" dialog; further absences wait until it is answered.</summary>
+    private void ShowAbsence(Absence absence)
+    {
+        if (_awayDialog is not null)
+        {
+            _pendingAbsences.Enqueue(absence);
+            return;
+        }
+
+        _awayDialog = new AwayDialog(_app, absence);
+        _awayDialog.Applied += (_, _) => _notifier.Notify();
+        _awayDialog.Closed += (_, _) =>
+        {
+            _awayDialog = null;
+            if (!_exiting && _pendingAbsences.TryDequeue(out var next))
+            {
+                ShowAbsence(next);
+            }
+        };
+        _awayDialog.Show();
+        _awayDialog.Activate();
     }
 
     /// <summary>Opens the dialog to record a new picker hotkey.</summary>
@@ -194,42 +238,11 @@ public sealed class AppShell : IDisposable
         _picker.Activate();
     }
 
-    /// <summary>Opens (or brings to front) the day view for today.</summary>
+    /// <summary>Shows the main window on the day tab (today).</summary>
     public void ShowDayView()
     {
-        if (_dayView is null)
-        {
-            var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_app.Clock.GetUtcNow(), _app.Clock.LocalTimeZone).Date);
-            _dayView = new SlicesWindow(SlicesViewModel.ForDay(_app, _notifier, today));
-            _dayView.Closed += (_, _) => _dayView = null;
-            _dayView.Show();
-        }
-
-        Bring(_dayView);
-    }
-
-    /// <summary>Opens (or brings to front) the time slices window of a task.</summary>
-    public void ShowSlices(TaskItem task)
-    {
-        if (!_sliceWindows.TryGetValue(task.Id, out var window))
-        {
-            window = new SlicesWindow(SlicesViewModel.ForTask(_app, _notifier, task));
-            _sliceWindows[task.Id] = window;
-            window.Closed += (_, _) => _sliceWindows.Remove(task.Id);
-            window.Show();
-        }
-
-        Bring(window);
-    }
-
-    private static void Bring(Window window)
-    {
-        if (window.WindowState == WindowState.Minimized)
-        {
-            window.WindowState = WindowState.Normal;
-        }
-
-        window.Activate();
+        ((MainViewModel)_main.DataContext).ShowDayView();
+        ShowMainWindow();
     }
 
     public void StopTracking()
@@ -251,13 +264,9 @@ public sealed class AppShell : IDisposable
     public void Exit()
     {
         _exiting = true;
+        _absence.HeartbeatNow();
+        _awayDialog?.Close();
         _picker?.Close();
-        _dayView?.Close();
-        foreach (var w in _sliceWindows.Values.ToList())
-        {
-            w.Close();
-        }
-
         _main.Close();
         _mini.Close();
         Application.Current.Shutdown();
@@ -266,6 +275,7 @@ public sealed class AppShell : IDisposable
     public void Dispose()
     {
         _settingsWatch.Stop();
+        _absence.Dispose();
         _hotkeys.Dispose();
         _tray.Dispose();
     }

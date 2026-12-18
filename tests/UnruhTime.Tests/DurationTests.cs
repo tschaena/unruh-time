@@ -38,6 +38,10 @@ public class DurationTests
     {
         Assert.Equal("2:05", Duration.FormatHm(TimeSpan.FromMinutes(125)));
         Assert.Equal("-0:30", Duration.FormatHm(TimeSpan.FromMinutes(-30)));
+        Assert.Equal("2:05:09", Duration.FormatHms(new TimeSpan(2, 5, 9)));
+        Assert.Equal("0:00:42", Duration.FormatHms(TimeSpan.FromSeconds(42)));
+        Assert.Equal("-0:30:00", Duration.FormatHms(TimeSpan.FromMinutes(-30)));
+        Assert.Equal("26:00:00", Duration.FormatHms(TimeSpan.FromHours(26)));
         Assert.Equal("2.08", Duration.FormatHours(TimeSpan.FromMinutes(125)));
         Assert.Equal("2h5m", Duration.FormatShort(TimeSpan.FromMinutes(125)));
         Assert.Equal("3h", Duration.FormatShort(TimeSpan.FromHours(3)));

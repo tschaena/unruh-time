@@ -18,6 +18,7 @@ public sealed class UnruhApp
         Export = new ExportService(Reports, Tracking, Tasks, Clock);
         Settings = new SettingsService(Database);
         Slices = new SliceService(Database, Clock);
+        Absence = new AbsenceService(Database, Clock, Settings);
     }
 
     public TimeProvider Clock { get; }
@@ -30,4 +31,5 @@ public sealed class UnruhApp
     public ExportService Export { get; }
     public SettingsService Settings { get; }
     public SliceService Slices { get; }
+    public AbsenceService Absence { get; }
 }

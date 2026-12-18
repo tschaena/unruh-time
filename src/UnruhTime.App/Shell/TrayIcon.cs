@@ -23,12 +23,18 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(new ToolStripMenuItem("Day view…", null, (_, _) => shell.ShowDayView()));
         menu.Items.Add(_miniItem);
         menu.Items.Add(new ToolStripMenuItem("Change hotkey…", null, (_, _) => shell.ChangeHotkey()));
+        var absenceItem = new ToolStripMenuItem("Detect absence", null, (_, _) => shell.IsAbsenceDetectionEnabled = !shell.IsAbsenceDetectionEnabled)
+        {
+            ToolTipText = "Ask what to do with the time when you come back after a break while a task runs",
+        };
+        menu.Items.Add(absenceItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => shell.Exit()));
         menu.Opening += (_, _) =>
         {
             _stopItem.Enabled = _running == true;
             _miniItem.Checked = shell.IsMiniWindowVisible;
+            absenceItem.Checked = shell.IsAbsenceDetectionEnabled;
             switchItem.ShortcutKeyDisplayString = shell.IsHotkeyActive ? shell.PickerHotkeyText : $"{shell.PickerHotkeyText} (in use)";
         };
 
