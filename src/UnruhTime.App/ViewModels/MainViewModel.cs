@@ -17,6 +17,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>How often the data is re-read, to pick up changes made by the CLI.</summary>
     private const int ReloadEverySeconds = 5;
 
+    /// <summary>Setting: list closed phases in the phase selector of the Tasks tab.</summary>
+    public const string ShowClosedPhasesKey = "ui.showClosedPhases";
+
     private readonly UnruhApp _app;
     private readonly ChangeNotifier _notifier;
     private readonly DispatcherTimer _timer;
@@ -36,6 +39,7 @@ public sealed partial class MainViewModel : ObservableObject
         _notifier.Changed += (_, _) => Reload();
         TasksView = CollectionViewSource.GetDefaultView(Tasks);
         TasksView.Filter = FilterTask;
+        ShowClosedPhases = app.Settings.GetBool(ShowClosedPhasesKey, false);
 
         Reload();
 
@@ -104,8 +108,23 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string TotalsText { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SetDefaultPhaseCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SetDefaultPhaseCommand), nameof(ClosePhaseCommand))]
     public partial bool SelectedPhaseIsDefault { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClosePhaseCommand), nameof(ReopenPhaseCommand))]
+    public partial bool SelectedPhaseIsClosed { get; private set; }
+
+    /// <summary>Closed phases are hidden from the phase selector unless this is on (the Report tab lists them always).</summary>
+    [ObservableProperty]
+    public partial bool ShowClosedPhases { get; set; }
+
+    partial void OnShowClosedPhasesChanged(bool value)
+    {
+        _app.Settings.SetBool(ShowClosedPhasesKey, value);
+        LoadPhases();
+        LoadTasks();
+    }
 
     // ---- loading -------------------------------------------------------------------------
 
@@ -118,7 +137,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void LoadPhases()
     {
-        var phases = _app.Phases.List();
+        var phases = _app.Phases.List(includeClosed: ShowClosedPhases);
         var selectedId = SelectedPhase?.Id;
 
         var changed = phases.Count != Phases.Count || phases.Where((p, i) => Phases[i].Phase != p).Any();
@@ -154,6 +173,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SelectedPhaseIsDefault = SelectedPhase?.Phase.IsDefault == true;
+        SelectedPhaseIsClosed = SelectedPhase?.Phase.State == PhaseState.Closed;
     }
 
     private void LoadTasks()
@@ -282,6 +302,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SelectedPhaseIsDefault = value?.Phase.IsDefault == true;
+        SelectedPhaseIsClosed = value?.Phase.State == PhaseState.Closed;
         SelectedTask = null;
         Tasks.Clear();
         LoadTasks();
@@ -335,9 +356,25 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        // Names are unique within a phase: offer the task that already has the name instead of an error.
+        var existing = _app.Tasks.FindExact(phase.Id, result.Name);
+        if (existing is not null && !ConfirmUseExisting(existing, phase))
+        {
+            return;
+        }
+
         Run(() =>
         {
-            var task = _app.Tasks.Add(phase.Id, result.Name, result.Planned, result.Description);
+            var task = existing is null
+                ? _app.Tasks.Add(phase.Id, result.Name, result.Planned, result.Description)
+                : existing.State == TaskState.Open
+                    ? existing
+                    : _app.Tasks.Update(existing with
+                    {
+                        State = TaskState.Open,
+                        Planned = result.Planned ?? existing.Planned,
+                        Description = result.Description ?? existing.Description,
+                    });
             if (result.StartNow)
             {
                 _app.Tracking.Start(task.Id);
@@ -345,6 +382,20 @@ public sealed partial class MainViewModel : ObservableObject
 
             SelectAfterReload(task.Id);
         });
+    }
+
+    private bool ConfirmUseExisting(TaskItem existing, Phase phase)
+    {
+        var (question, title) = existing.State switch
+        {
+            TaskState.Open => ($"'{phase.Name}' already has a task named '{existing.Name}'.\n\nUse that task?", "Task exists"),
+            var state => ($"'{phase.Name}' already has a task named '{existing.Name}' ({(state == TaskState.Done ? "done" : "archived")}).\n\n"
+                + "Reopen it? Its tracked time is kept and new time is added to it. To track separately, choose a different name.",
+                "Reopen task"),
+        };
+
+        return MessageBox.Show(Owner!, question, title, MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK)
+            == MessageBoxResult.OK;
     }
 
     [RelayCommand(CanExecute = nameof(HasTask))]
@@ -445,6 +496,57 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void RenamePhase()
+    {
+        if (SelectedPhase is not { } item || PhaseDialog.ShowRename(Owner, item.Phase.Name) is not { } name)
+        {
+            return;
+        }
+
+        Run(() => _app.Phases.Rename(item.Phase.Name, name));
+    }
+
+    private bool CanClosePhase() => SelectedPhase is not null && !SelectedPhaseIsDefault && !SelectedPhaseIsClosed;
+
+    /// <summary>Closes (archives) the phase: hidden from the pickers and, unless shown, from the phase selector; the report stays.</summary>
+    [RelayCommand(CanExecute = nameof(CanClosePhase))]
+    private void ClosePhase()
+    {
+        if (SelectedPhase is not { } item)
+        {
+            return;
+        }
+
+        var running = _app.Tracking.GetRunning();
+        var note = running?.Task.PhaseId == item.Id
+            ? $"\n\n'{running.Task.Name}' of this phase is running; it keeps running until you stop it."
+            : string.Empty;
+        var answer = MessageBox.Show(
+            Owner!,
+            $"Close the phase '{item.Phase.Name}'?\n\nIts tasks no longer appear in the task picker. The report stays available, "
+                + $"and you can reopen the phase at any time (phase menu, \"Show closed phases\").{note}",
+            "Close phase",
+            MessageBoxButton.OKCancel,
+            MessageBoxImage.Question,
+            MessageBoxResult.OK);
+        if (answer == MessageBoxResult.OK)
+        {
+            Run(() => _app.Phases.Close(item.Phase.Name));
+        }
+    }
+
+    private bool CanReopenPhase() => SelectedPhase is not null && SelectedPhaseIsClosed;
+
+    [RelayCommand(CanExecute = nameof(CanReopenPhase))]
+    private void ReopenPhase()
+    {
+        if (SelectedPhase is { } item)
+        {
+            Run(() => _app.Phases.Reopen(item.Phase.Name));
+        }
+    }
+
+    [RelayCommand]
     private void Refresh() => Reload();
 
     [RelayCommand]
@@ -499,7 +601,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var phases = _app.Phases.List().Where(p => p.Id != row.Task.PhaseId).ToList();
+        var phases = _app.Phases.List(includeClosed: false).Where(p => p.Id != row.Task.PhaseId).ToList();
         if (phases.Count == 0)
         {
             MessageBox.Show(Owner!, "There is no other phase. Create one with \"New phase…\" first.", "Move task", MessageBoxButton.OK, MessageBoxImage.Information);

@@ -111,5 +111,30 @@ public class PhaseAndTaskTests : IDisposable
         Assert.Equal(TimeSpan.FromHours(3), report.TotalActual);
     }
 
+    [Fact]
+    public void FindExactFindsArchivedTasksIgnoringCase()
+    {
+        var phase = _t.App.Phases.GetDefault();
+        var task = _t.App.Tasks.Add(phase.Id, "Meetings");
+        _t.App.Tasks.Update(task with { State = TaskState.Archived });
+
+        Assert.Equal(task.Id, _t.App.Tasks.FindExact(phase.Id, "  meetings ")!.Id);
+        Assert.Null(_t.App.Tasks.FindExact(phase.Id, "Meet"));
+    }
+
+    [Fact]
+    public void ClosedPhaseCanBeReopenedAndRenamed()
+    {
+        _t.App.Phases.Create("Sprint 1");
+        _t.App.Phases.Close("Sprint 1");
+        Assert.DoesNotContain(_t.App.Phases.List(includeClosed: false), p => p.Name == "Sprint 1");
+
+        _t.App.Phases.Rename("Sprint 1", "Sprint 01");
+        var reopened = _t.App.Phases.Reopen("Sprint 01");
+
+        Assert.Equal(PhaseState.Active, reopened.State);
+        Assert.Contains(_t.App.Phases.List(includeClosed: false), p => p.Name == "Sprint 01");
+    }
+
     public void Dispose() => _t.Dispose();
 }

@@ -45,7 +45,8 @@ Main window: tabs Tasks, Day, Time slices and Report (`Ctrl+1`…`Ctrl+4`).
 Double-click or `Enter` starts/stops a task, `Ctrl+N` new task, `F2` edit,
 `Del` delete, `Ctrl+F` search, `Ctrl+,` settings (autostart, hotkey, absence
 detection, database file). The Report tab compares planned and actual time
-per task of a phase and exports tasks or time slices as CSV/JSON. The app refreshes every few seconds,
+per task of a phase and exports tasks or time slices as CSV/JSON. Finished phases
+can be closed (archived) from the phase menu `⋯` next to the phase selector. The app refreshes every few seconds,
 so changes made with the CLI show up automatically. Only one instance runs;
 starting it again brings the window to the front. `--db <path>` works here too.
 

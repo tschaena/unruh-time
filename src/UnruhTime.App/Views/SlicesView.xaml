@@ -204,6 +204,13 @@
                     <TextBlock Text="Add slice" />
                 </StackPanel>
             </Button>
+            <Button DockPanel.Dock="Left" Margin="8,0,0,0" Style="{StaticResource ToolButton}" Command="{Binding ToggleSortCommand}"
+                    ToolTip="Sort by time: click to reverse the order">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding SortGlyph}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding SortText}" />
+                </StackPanel>
+            </Button>
         </DockPanel>
 
         <!-- Slices -->

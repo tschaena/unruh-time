@@ -140,6 +140,9 @@ public sealed partial class SlicesViewModel : ObservableObject
         IsDayView = isDayView;
         Task = task;
         Day = day;
+        // the day reads like a diary (oldest first); a task's history shows the recent work first
+        NewestFirst = app.Settings.GetBool(SortKey, fallback: !isDayView);
+        _sortLoaded = true;
         _notifier.Changed += (_, _) => Reload();
         _tick = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => Tick(), Dispatcher.CurrentDispatcher);
         _tick.Start();
@@ -153,6 +156,34 @@ public sealed partial class SlicesViewModel : ObservableObject
         => new(app, notifier, isDayView: false, task, DateOnly.FromDateTime(DateTime.Today));
 
     public ObservableCollection<SliceRow> Rows { get; } = [];
+
+    private string SortKey => IsDayView ? "day.newestFirst" : "slices.newestFirst";
+
+    /// <summary>Sort order of the list by time (remembered per tab); gaps stay between their slices.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortText), nameof(SortGlyph))]
+    public partial bool NewestFirst { get; set; }
+
+    private readonly bool _sortLoaded;
+
+    partial void OnNewestFirstChanged(bool value)
+    {
+        if (!_sortLoaded)
+        {
+            return; // read from the settings in the constructor
+        }
+
+        _app.Settings.SetBool(SortKey, value);
+        Reload();
+    }
+
+    public string SortText => NewestFirst ? "Newest first" : "Oldest first";
+
+    /// <summary>Segoe Fluent icon: arrow down (newest first) or up (oldest first).</summary>
+    public string SortGlyph => NewestFirst ? "\uE74B" : "\uE74A";
+
+    [RelayCommand]
+    private void ToggleSort() => NewestFirst = !NewestFirst;
 
     public bool IsDayView { get; }
 
@@ -294,9 +325,13 @@ public sealed partial class SlicesViewModel : ObservableObject
 
             if (Task is not null)
             {
-                // newest first: in a task's history the recent work matters most
-                rows.AddRange(_app.Slices.OfTask(Task.Id).Reverse().Select(s => SliceRow.ForSlice(s, now, zone, showDate: true)));
+                rows.AddRange(_app.Slices.OfTask(Task.Id).Select(s => SliceRow.ForSlice(s, now, zone, showDate: true)));
             }
+        }
+
+        if (NewestFirst)
+        {
+            rows.Reverse(); // rows are built oldest first; a gap stays between its two slices
         }
 
         if (!rows.Select(r => r.Key).SequenceEqual(Rows.Select(r => r.Key)))

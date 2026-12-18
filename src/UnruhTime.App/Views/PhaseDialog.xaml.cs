@@ -18,6 +18,17 @@ public partial class PhaseDialog : Window
             : null;
     }
 
+    /// <summary>Asks for a new name of a phase; null if cancelled.</summary>
+    public static string? ShowRename(Window? owner, string currentName)
+    {
+        var dialog = new PhaseDialog { Owner = owner, Title = "Rename phase" };
+        dialog.NameBox.Text = currentName;
+        dialog.NameBox.SelectAll();
+        dialog.DefaultBox.Visibility = Visibility.Collapsed;
+        dialog.OkButton.Content = "Rename";
+        return dialog.ShowDialog() == true ? dialog.NameBox.Text.Trim() : null;
+    }
+
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(NameBox.Text))

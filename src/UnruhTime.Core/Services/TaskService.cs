@@ -54,6 +54,13 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
         return Resolve(s, phaseId, query);
     }
 
+    /// <summary>The task of the phase with exactly this name (case-insensitive, archived included), or null.</summary>
+    public TaskItem? FindExact(long phaseId, string name)
+    {
+        using var s = db.Session();
+        return FindExact(s, phaseId, name.Trim());
+    }
+
     public TaskItem Add(long phaseId, string name, TimeSpan? planned = null, string? description = null)
     {
         using var s = db.Session();

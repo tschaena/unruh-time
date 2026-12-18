@@ -41,7 +41,9 @@ Status: **draft v1**, for review before implementation.
 - Belongs to exactly one phase.
 - Fields: `name`, `description` (optional), `planned` (duration, optional),
   `status` (`open` / `done` / `archived`), sort order.
-- Task names are unique within a phase.
+- Task names are unique within a phase, done and archived tasks included:
+  typing the name of a done/archived task (picker, `start --create`, "New task")
+  reopens it instead of creating a second one. Other phases may reuse a name.
 - Actual time = sum of its time slices.
 
 ### Time slice
@@ -60,6 +62,10 @@ Status: **draft v1**, for review before implementation.
 
 ### 3.1 Main window
 - Phase selector (defaults to the default phase) and a "set as default" action.
+  Phase menu (`⋯`): rename, close (archive) / reopen, "Show closed phases"
+  (off by default, remembered). Closed phases stay selectable in the Report tab.
+- "New task" with a name the phase already has: offers to use the existing task,
+  or to reopen it if it is done or archived (its tracked time is kept).
 - Task list: name, planned, actual, difference, progress bar
   (turns a warning colour above 100 %), status.
 - Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`),
@@ -111,8 +117,8 @@ Status: **draft v1**, for review before implementation.
 - The same picker is used by the mini window ("switch") and the tray menu.
 
 ### 3.4 Time slices view
-- **Per task** (Time slices tab): all slices of the selected task, newest
-  first, as cards with date, start, end, duration and note; the tab follows
+- **Per task** (Time slices tab): all slices of the selected task (newest
+  first by default), as cards with date, start, end, duration and note; the tab follows
   the selection on the Tasks tab (context menu "Time slices…", `Ctrl+T`).
 - **Per day** (Day tab): a timeline bar of the day (one colour per task,
   hour scale, "now" marker; click a block to select its slice) and the
@@ -120,6 +126,9 @@ Status: **draft v1**, for review before implementation.
   them and the day's tracked / untracked totals. Opened with `Ctrl+D`, from
   the tray menu or the mini window's context menu; `Alt+←/→` changes the
   day.
+- In both views a sort button switches between oldest and newest first
+  (remembered per tab; the Day tab starts oldest first); gaps stay between
+  their slices.
 - In both views: add, edit (task / date / start / end / note), delete, split
   and reassign slices (3.5); multi-select for reassigning or deleting several
   at once. Double-click or `Enter` edits a slice; on a gap it adds a slice

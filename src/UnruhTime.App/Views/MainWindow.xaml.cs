@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using UnruhTime.App.ViewModels;
@@ -21,6 +22,17 @@ public partial class MainWindow : Window
     public IRelayCommand FocusSearchCommand { get; }
 
     private MainViewModel ViewModel => (MainViewModel)DataContext;
+
+    private void PhaseMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.DataContext = DataContext;
+            menu.PlacementTarget = button;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
 
     private void TaskRow_DoubleClick(object sender, MouseButtonEventArgs e)
     {

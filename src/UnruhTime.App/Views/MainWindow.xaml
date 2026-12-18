@@ -90,6 +90,21 @@
                         <Button Content="Set as default" Margin="8,0,0,0" Command="{Binding SetDefaultPhaseCommand}"
                                 ToolTip="New tasks are created in the default phase" />
                         <Button Content="New phase…" Margin="8,0,0,0" Command="{Binding NewPhaseCommand}" />
+                        <Button Margin="8,0,0,0" Padding="8,5" Click="PhaseMenu_Click" ToolTip="More phase actions"
+                                AutomationProperties.Name="Phase actions">
+                            <TextBlock Text="&#xE712;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Rename phase…" Command="{Binding RenamePhaseCommand}" />
+                                    <MenuItem Header="Close phase…" Command="{Binding ClosePhaseCommand}"
+                                              ToolTip="Archive the phase: hidden from the task picker, report stays" />
+                                    <MenuItem Header="Reopen phase" Command="{Binding ReopenPhaseCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="Show closed phases" IsCheckable="True"
+                                              IsChecked="{Binding ShowClosedPhases}" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
                         <Button DockPanel.Dock="Right" Content="New task" Command="{Binding NewTaskCommand}"
                                 Style="{DynamicResource AccentButtonStyle}" ToolTip="Ctrl+N" />
                     </DockPanel>
