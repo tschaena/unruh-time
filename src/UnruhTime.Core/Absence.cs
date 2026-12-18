@@ -60,11 +60,55 @@ public sealed class AbsenceTracker
     private DateTimeOffset? _awaySince;
     private long? _awayTaskId;
     private (DateTimeOffset Seen, DateTimeOffset LastInput, long? TaskId)? _last;
+    private (DateTimeOffset From, long TaskId)? _locked;
+    private DateTimeOffset _inputFloor = DateTimeOffset.MinValue;
 
     public TimeSpan Threshold { get; set; } = AbsenceSettings.DefaultThreshold;
 
-    /// <summary>True while the user is away (idle longer than the threshold).</summary>
-    public bool IsAway => _awaySince is not null;
+    /// <summary>True while the user is away (idle longer than the threshold, or the screen is locked).</summary>
+    public bool IsAway => _awaySince is not null || _locked is not null;
+
+    /// <summary>
+    /// The screen was locked. Until <see cref="Unlocked"/> the user counts as away, whatever input
+    /// arrives meanwhile (e.g. moving the mouse to look at the lock screen).
+    /// </summary>
+    public void Locked(DateTimeOffset now, long? runningTaskId)
+    {
+        if (runningTaskId is not { } taskId || _locked is not null)
+        {
+            return;
+        }
+
+        // already idle before locking: the absence started then
+        var from = _awaySince is { } since && _awayTaskId == taskId ? since : now;
+        _locked = (from, taskId);
+    }
+
+    /// <summary>
+    /// The screen was unlocked. Returns the absence if the lock (together with idle time right
+    /// before it) lasted at least the threshold and the same task is still running.
+    /// </summary>
+    public Absence? Unlocked(DateTimeOffset now, (long TaskId, string TaskName, DateTimeOffset SliceStart)? running)
+    {
+        if (_locked is not { } locked)
+        {
+            return null;
+        }
+
+        Reset();
+        _last = (now, now, running?.TaskId); // a sleep while locked is covered here, not again by Observe
+        _inputFloor = now;                    // unlocking without input (e.g. face recognition) is a return too
+
+        if (running is not { } current || current.TaskId != locked.TaskId)
+        {
+            return null;
+        }
+
+        var start = locked.From > current.SliceStart ? locked.From : current.SliceStart;
+        return now - start >= Threshold
+            ? new Absence(start, now, current.TaskId, current.TaskName, AbsenceReason.Idle)
+            : null;
+    }
 
     /// <summary>
     /// Returns an absence when the user comes back after being idle for at least the threshold
@@ -74,8 +118,19 @@ public sealed class AbsenceTracker
     public Absence? Observe(DateTimeOffset now, TimeSpan idle, (long TaskId, string TaskName, DateTimeOffset SliceStart)? running)
     {
         var lastInput = now - idle;
+        if (lastInput < _inputFloor)
+        {
+            lastInput = _inputFloor;
+            idle = now - lastInput;
+        }
+
         var previous = _last;
         _last = (now, lastInput, running?.TaskId);
+
+        if (_locked is not null)
+        {
+            return null; // the unlock decides
+        }
 
         if (_awaySince is null)
         {
@@ -131,5 +186,6 @@ public sealed class AbsenceTracker
     {
         _awaySince = null;
         _awayTaskId = null;
+        _locked = null;
     }
 }

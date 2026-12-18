@@ -61,8 +61,8 @@ time and give one part to another task) and **reassign** slices; "Fill…" on
 a gap adds a slice for it. Tasks can be moved to another phase or merged into
 another task from the task list's context menu.
 
-Absence detection: after 5 minutes without keyboard or mouse input (also
-lock screen and sleep) while a task runs, Unruh Time asks on your return
+Absence detection: after 5 minutes without keyboard or mouse input, a locked
+screen or sleep while a task runs, Unruh Time asks on your return
 whether to keep the time, discard it or assign it to another task (e.g. a
 meeting). Change it with `unruh config set absence.thresholdMinutes 10` or
 switch it off in the tray menu ("Detect absence").

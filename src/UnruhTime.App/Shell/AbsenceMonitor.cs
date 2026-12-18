@@ -84,11 +84,51 @@ public sealed partial class AbsenceMonitor : IDisposable
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
     }
 
+    /// <summary>
+    /// Lock / unlock (also switching users): the whole locked time counts as absence once it reaches
+    /// the threshold, even if the mouse was moved on the lock screen meanwhile.
+    /// </summary>
     private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
     {
-        if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.SessionLogon or SessionSwitchReason.ConsoleConnect)
+        var at = _app.Clock.GetUtcNow(); // SystemEvents may call on another thread: take the time now
+        switch (e.Reason)
         {
-            _timer.Dispatcher.BeginInvoke(Check);
+            case SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect:
+                _timer.Dispatcher.BeginInvoke(() => OnLocked(at));
+                break;
+            case SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.SessionLogon:
+                _timer.Dispatcher.BeginInvoke(() => OnUnlocked(at));
+                break;
+        }
+    }
+
+    private void OnLocked(DateTimeOffset at)
+    {
+        if (_app.Absence.Enabled)
+        {
+            _tracker.Threshold = _app.Absence.Threshold;
+            _tracker.Locked(at, _app.Tracking.GetRunning()?.Task.Id);
+        }
+    }
+
+    private void OnUnlocked(DateTimeOffset at)
+    {
+        if (!_app.Absence.Enabled)
+        {
+            return;
+        }
+
+        _tracker.Threshold = _app.Absence.Threshold;
+        var running = _app.Tracking.GetRunning();
+        if (_tracker.Unlocked(at, running is null ? null : (running.Task.Id, running.Task.Name, running.Slice.Start)) is { } absence)
+        {
+            _app.Absence.Heartbeat();
+            _lastHeartbeat = at;
+            AbsenceDetected?.Invoke(this, absence);
+        }
+        else
+        {
+            Check();
         }
     }
 

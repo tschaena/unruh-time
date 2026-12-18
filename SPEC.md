@@ -159,8 +159,12 @@ Status: **draft v1**, for review before implementation.
 - Default answer: Discard. If the user doesn't answer, the timer keeps
   running unchanged; the dialog stays until answered (closing it = keep).
   Further absences wait until the open dialog is answered.
-- Lock screen, sleep and hibernate count as no input; a sleep period is also
-  detected when the PC is woken with a key press.
+- A locked screen (also switching users) counts as absent for its whole
+  duration once it reaches the threshold, even if the mouse is moved on the
+  lock screen; idle time right before locking is included. Shorter locks are
+  ignored.
+- Sleep and hibernate count as no input; a sleep period is also detected
+  when the PC is woken with a key press.
 - If the app was not running while a timer was running (closed, crashed),
   the next start shows the same dialog for the period since the last
   heartbeat (written every minute while the user is active).

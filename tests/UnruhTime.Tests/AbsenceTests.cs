@@ -76,6 +76,78 @@ public class AbsenceTrackerTests
     }
 
     [Fact]
+    public void LockedScreenCountsFullyEvenWithInputOnTheLockScreen()
+    {
+        var tracker = new AbsenceTracker { Threshold = TimeSpan.FromMinutes(5) };
+        tracker.Observe(At(10), TimeSpan.Zero, Running);
+        tracker.Locked(At(10), 1);
+        Assert.True(tracker.IsAway);
+        // mouse moved at 9:14 to look at the lock screen: no "return" while locked
+        Assert.Null(tracker.Observe(At(14), TimeSpan.Zero, Running));
+        Assert.Null(tracker.Observe(At(15), TimeSpan.FromMinutes(1), Running));
+
+        var absence = tracker.Unlocked(At(20), Running);
+
+        Assert.Equal((At(10), At(20)), (absence!.From, absence.To));
+        Assert.False(tracker.IsAway);
+        Assert.Null(tracker.Observe(At(20).AddSeconds(5), TimeSpan.FromSeconds(5), Running)); // no second report
+    }
+
+    [Fact]
+    public void ShortLockIsIgnored()
+    {
+        var tracker = new AbsenceTracker { Threshold = TimeSpan.FromMinutes(5) };
+        tracker.Observe(At(10), TimeSpan.Zero, Running);
+        tracker.Locked(At(10), 1);
+        Assert.Null(tracker.Unlocked(At(13), Running));
+        Assert.False(tracker.IsAway);
+    }
+
+    [Fact]
+    public void IdleTimeBeforeLockingCounts()
+    {
+        var tracker = new AbsenceTracker { Threshold = TimeSpan.FromMinutes(5) };
+        tracker.Observe(At(16), TimeSpan.FromMinutes(6), Running); // idle since 9:10
+        tracker.Locked(At(17), 1);                                   // then locked (e.g. automatically)
+        var absence = tracker.Unlocked(At(18), Running);
+        Assert.Equal((At(10), At(18)), (absence!.From, absence.To));
+    }
+
+    [Fact]
+    public void SleepWhileLockedIsReportedOnce()
+    {
+        var tracker = new AbsenceTracker { Threshold = TimeSpan.FromMinutes(5) };
+        tracker.Observe(At(10), TimeSpan.Zero, Running);
+        tracker.Locked(At(10), 1);
+        // PC slept 9:11–9:59 (no observations), unlocked 10:00
+        var absence = tracker.Unlocked(At(60), Running);
+        Assert.Equal((At(10), At(60)), (absence!.From, absence.To));
+        Assert.Null(tracker.Observe(At(60).AddSeconds(3), TimeSpan.FromSeconds(3), Running));
+    }
+
+    [Fact]
+    public void UnlockWithoutInputDoesNotStartANewAbsence()
+    {
+        var tracker = new AbsenceTracker { Threshold = TimeSpan.FromMinutes(5) };
+        tracker.Observe(At(10), TimeSpan.Zero, Running);
+        tracker.Locked(At(10), 1);
+        tracker.Unlocked(At(30), Running); // e.g. face recognition: the last input is still from 9:10
+        Assert.Null(tracker.Observe(At(31), TimeSpan.FromMinutes(21), Running));
+        Assert.False(tracker.IsAway);
+    }
+
+    [Fact]
+    public void LockWithoutRunningTaskOrSwitchedTaskIsNoAbsence()
+    {
+        var tracker = new AbsenceTracker { Threshold = TimeSpan.FromMinutes(5) };
+        tracker.Locked(At(10), null);
+        Assert.Null(tracker.Unlocked(At(30), Running));
+
+        tracker.Locked(At(40), 1);
+        Assert.Null(tracker.Unlocked(At(50), (2, "B", At(45))));
+    }
+
+    [Fact]
     public void NoAbsenceIfTrackingChangedMeanwhile()
     {
         var tracker = new AbsenceTracker { Threshold = TimeSpan.FromMinutes(5) };
