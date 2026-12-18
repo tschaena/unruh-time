@@ -25,7 +25,13 @@ public sealed class UnruhDatabase
 
     public string Path { get; }
 
-    /// <summary>Default location: %LOCALAPPDATA%\UnruhTime\unruh.db, overridable with the UNRUH_DB environment variable.</summary>
+    /// <summary>The standard location: %LOCALAPPDATA%\UnruhTime\unruh.db.</summary>
+    public static string StandardPath => System.IO.Path.Combine(AppConfig.DefaultFolder, "unruh.db");
+
+    /// <summary>
+    /// The database to use without --db: the UNRUH_DB environment variable, else the path in
+    /// config.json (set in the app's settings), else <see cref="StandardPath"/>.
+    /// </summary>
     public static string DefaultPath
     {
         get
@@ -36,8 +42,7 @@ public sealed class UnruhDatabase
                 return fromEnv;
             }
 
-            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return System.IO.Path.Combine(local, "UnruhTime", "unruh.db");
+            return AppConfig.Load().DatabasePath is { Length: > 0 } configured ? configured : StandardPath;
         }
     }
 

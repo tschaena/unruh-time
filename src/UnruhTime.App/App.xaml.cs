@@ -13,11 +13,15 @@ public partial class App : Application
     private Mutex? _instanceMutex;
     private EventWaitHandle? _activateEvent;
     private AppShell? _shell;
+    private string[] _args = [];
+    private bool _ownsMutex;
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        _args = e.Args;
         // Single instance: a second start brings the running window to the front and exits.
         _instanceMutex = new Mutex(initiallyOwned: true, InstanceName, out var isFirst);
+        _ownsMutex = isFirst;
         if (!isFirst)
         {
             if (EventWaitHandle.TryOpenExisting(ActivateEventName, out var existing))
@@ -54,9 +58,27 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        var restart = _shell?.RestartRequested == true;
         _shell?.Dispose();
         _activateEvent?.Dispose();
+        if (_ownsMutex)
+        {
+            _instanceMutex?.ReleaseMutex(); // released first, so a restarted instance is the first one
+        }
+
         _instanceMutex?.Dispose();
+
+        if (restart && Environment.ProcessPath is { } exe)
+        {
+            var info = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
+            foreach (var arg in _args.Where(a => a != "--minimized"))
+            {
+                info.ArgumentList.Add(arg);
+            }
+
+            System.Diagnostics.Process.Start(info);
+        }
+
         base.OnExit(e);
     }
 

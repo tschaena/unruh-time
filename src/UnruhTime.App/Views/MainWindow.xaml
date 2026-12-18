@@ -19,6 +19,9 @@
         <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="0" />
         <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="1" />
         <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="2" />
+        <KeyBinding Key="D4" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="3" />
+        <KeyBinding Key="R" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="3" />
+        <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding OpenSettingsCommand}" />
         <KeyBinding Key="T" Modifiers="Ctrl" Command="{Binding ShowSlicesCommand}" />
         <KeyBinding Key="F" Modifiers="Ctrl" Command="{Binding FocusSearchCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
     </Window.InputBindings>
@@ -37,6 +40,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -61,6 +65,10 @@
                 <Button Grid.Column="4" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding ToggleMiniCommand}"
                         ToolTip="Show / hide the mini window">
                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE8A7;" />
+                </Button>
+                <Button Grid.Column="5" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding OpenSettingsCommand}"
+                        ToolTip="Settings (Ctrl+,)">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE713;" />
                 </Button>
             </Grid>
         </Border>
@@ -238,6 +246,9 @@
             </TabItem>
             <TabItem Header="Time slices" ToolTip="Time slices of the selected task (Ctrl+T)">
                 <views:SlicesView DataContext="{Binding TaskSlices}" />
+            </TabItem>
+            <TabItem Header="Report" ToolTip="Planned vs. actual of a phase (Ctrl+R)">
+                <views:ReportView DataContext="{Binding Report}" />
             </TabItem>
         </TabControl>
     </Grid>

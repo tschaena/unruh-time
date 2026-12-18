@@ -1,0 +1,173 @@
+<UserControl x:Class="UnruhTime.App.Views.ReportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:UnruhTime.App.ViewModels"
+             xmlns:local="clr-namespace:UnruhTime.App.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance vm:ReportViewModel}">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="StatLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+        </Style>
+        <Style x:Key="StatCard" TargetType="Border">
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        </Style>
+        <Style x:Key="Right" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="0,12,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- phase and options -->
+        <DockPanel LastChildFill="False">
+            <TextBlock Text="Phase" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox ItemsSource="{Binding Phases}" SelectedItem="{Binding SelectedPhase}"
+                      DisplayMemberPath="Display" MinWidth="240" />
+            <CheckBox Content="Decimal hours" IsChecked="{Binding DecimalHours}" Margin="16,0,0,0"
+                      ToolTip="Show durations as 2.25 h instead of 2:15:00" />
+
+            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Click="Export_Click">
+                <Button.Content>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEDE1;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="Export" />
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Button.Content>
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Tasks as CSV…" Command="{Binding ExportTasksCommand}" CommandParameter="csv" />
+                        <MenuItem Header="Tasks as JSON…" Command="{Binding ExportTasksCommand}" CommandParameter="json" />
+                        <Separator />
+                        <MenuItem Header="Time slices as CSV…" Command="{Binding ExportSlicesCommand}" CommandParameter="csv" />
+                        <MenuItem Header="Time slices as JSON…" Command="{Binding ExportSlicesCommand}" CommandParameter="json" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
+        </DockPanel>
+
+        <!-- figures -->
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="1.4*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource StatCard}">
+                <StackPanel>
+                    <TextBlock Text="PLANNED" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding PlannedText}" Style="{StaticResource StatValue}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource StatCard}">
+                <StackPanel>
+                    <TextBlock Text="ACTUAL" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding ActualText}" Style="{StaticResource StatValue}" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="4" Style="{StaticResource StatCard}">
+                <StackPanel>
+                    <TextBlock Text="DIFFERENCE" Style="{StaticResource StatLabel}" />
+                    <TextBlock Text="{Binding DiffText}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource StatValue}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOver}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource OverPlanBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="6" Style="{StaticResource StatCard}">
+                <StackPanel>
+                    <TextBlock Text="{Binding SubHeading}" Style="{StaticResource StatLabel}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding PercentText}" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0" />
+                    <TextBlock Text="{Binding OverText}" Style="{StaticResource StatLabel}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- per task -->
+        <DataGrid Grid.Row="2" Margin="0,14,0,0" ItemsSource="{Binding Lines}"
+                  AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                  CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
+                  HeadersVisibility="Column" GridLinesVisibility="None"
+                  RowBackground="Transparent" AlternatingRowBackground="Transparent">
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDone}" Value="True">
+                            <Setter Property="Opacity" Value="0.6" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Task" Binding="{Binding Name}" Width="2*" MinWidth="180" />
+                <DataGridTextColumn Header="Planned" Binding="{Binding PlannedText}" SortMemberPath="PlannedHours" Width="96"
+                                    ElementStyle="{StaticResource Right}" />
+                <DataGridTextColumn Header="Actual" Binding="{Binding ActualText}" SortMemberPath="ActualHours" Width="96"
+                                    ElementStyle="{StaticResource Right}" />
+                <DataGridTextColumn Header="Difference" Binding="{Binding DiffText}" SortMemberPath="DiffHours" Width="104">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Right}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOver}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource OverPlanBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="%" Binding="{Binding PercentText}" SortMemberPath="PercentValue" Width="64"
+                                    ElementStyle="{StaticResource Right}" />
+                <DataGridTemplateColumn Header="Actual vs. planned" Width="1.5*" MinWidth="140" SortMemberPath="ActualHours">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <local:PlanBar Planned="{Binding PlannedHours}" Actual="{Binding ActualHours}"
+                                           Scale="{Binding ScaleHours}" HasPlan="{Binding HasPlan}"
+                                           VerticalAlignment="Center" Margin="8,0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="72" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <TextBlock Grid.Row="2" Text="No tasks in this phase yet." HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+
+        <TextBlock Grid.Row="3" Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Text="Bar: actual time (red beyond the plan), the mark is the planned time. Click a column header to sort." />
+    </Grid>
+</UserControl>

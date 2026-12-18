@@ -10,6 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>UnruhTime.App</RootNamespace>
     <AssemblyTitle>Unruh Time</AssemblyTitle>
+    <ApplicationIcon>Assets\UnruhTime.ico</ApplicationIcon>
     <!-- WPF0001: Fluent theme (ThemeMode) is marked experimental -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>

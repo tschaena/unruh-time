@@ -26,7 +26,23 @@ public static partial class AppIcons
 
     private static Icon Create(Color color, int size)
     {
-        using var bmp = new Bitmap(size, size);
+        using var bmp = Draw(color, size);
+        var handle = bmp.GetHicon();
+        try
+        {
+            using var temp = Icon.FromHandle(handle);
+            return (Icon)temp.Clone();
+        }
+        finally
+        {
+            DestroyIcon(handle);
+        }
+    }
+
+    /// <summary>Draws the balance wheel (also used to create Assets\UnruhTime.ico).</summary>
+    internal static Bitmap Draw(Color color, int size)
+    {
+        var bmp = new Bitmap(size, size);
         using (var g = Graphics.FromImage(bmp))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -51,17 +67,11 @@ public static partial class AppIcons
             g.FillEllipse(hub, c - 3.5f * s, c - 3.5f * s, 7f * s, 7f * s);
         }
 
-        var handle = bmp.GetHicon();
-        try
-        {
-            using var temp = Icon.FromHandle(handle);
-            return (Icon)temp.Clone();
-        }
-        finally
-        {
-            DestroyIcon(handle);
-        }
+        return bmp;
     }
+
+    /// <summary>The running (green) wheel; used to generate the exe icon.</summary>
+    internal static Bitmap DrawRunning(int size) => Draw(Running, size);
 
     private static ImageSource ToImageSource(Icon icon)
     {

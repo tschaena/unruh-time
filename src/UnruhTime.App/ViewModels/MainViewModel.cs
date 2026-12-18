@@ -32,6 +32,7 @@ public sealed partial class MainViewModel : ObservableObject
         _notifier = notifier;
         DayView = SlicesViewModel.ForDay(app, notifier, DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), app.Clock.LocalTimeZone).Date));
         TaskSlices = SlicesViewModel.ForTask(app, notifier, null);
+        Report = new ReportViewModel(app, notifier);
         _notifier.Changed += (_, _) => Reload();
         TasksView = CollectionViewSource.GetDefaultView(Tasks);
         TasksView.Filter = FilterTask;
@@ -57,9 +58,22 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The time slices tab (follows the selected task).</summary>
     public SlicesViewModel TaskSlices { get; }
 
-    /// <summary>0 = tasks, 1 = day, 2 = time slices.</summary>
+    /// <summary>The report tab.</summary>
+    public ReportViewModel Report { get; }
+
+    /// <summary>0 = tasks, 1 = day, 2 = time slices, 3 = report.</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
+
+    partial void OnSelectedTabChanged(int value)
+    {
+        Report.IsVisible = value == 3;
+        if (value == 3 && SelectedPhase is not null)
+        {
+            Report.ShowPhase(SelectedPhase.Id); // the report opens on the phase of the Tasks tab
+            Report.Reload();
+        }
+    }
 
     public string DatabasePath => _app.Database.Path;
 
@@ -435,6 +449,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void ToggleMini() => ToggleMiniRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>Raised when the user wants to open the settings.</summary>
+    public event EventHandler? SettingsRequested;
+
+    [RelayCommand]
+    private void OpenSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     public void ShowDayView()

@@ -12,7 +12,7 @@ See [SPEC.md](SPEC.md) for the full specification and milestones.
 - [x] M3 — Mini window, tray, task picker (`Ctrl+Alt+G`)
 - [x] M4 — Time slices view, split / reassign slices, move / merge tasks
 - [x] M5 — Absence detection
-- [ ] M6 — Report view, settings, single-file build
+- [x] M6 — Report view, settings, single-file build
 
 ## Build and test
 
@@ -23,14 +23,29 @@ dotnet build
 dotnet test
 ```
 
+## Release build
+
+```powershell
+.\publish.ps1
+```
+
+creates `publish\UnruhTime.exe` (desktop app) and `publish\unruh.exe`
+(command line): self-contained single files for 64-bit Windows, no .NET
+installation needed. Copy them anywhere (e.g. `%LOCALAPPDATA%\Programs\UnruhTime`)
+and turn on "Start with Windows" in the settings. `-Compress` makes the files
+about half as big, but the app then uses noticeably more memory.
+
 ## Desktop app
 
 ```powershell
 dotnet run --project src/UnruhTime.App
 ```
 
-Main window: double-click or `Enter` starts/stops a task, `Ctrl+N` new task,
-`F2` edit, `Del` delete, `Ctrl+F` search. The app refreshes every few seconds,
+Main window: tabs Tasks, Day, Time slices and Report (`Ctrl+1`…`Ctrl+4`).
+Double-click or `Enter` starts/stops a task, `Ctrl+N` new task, `F2` edit,
+`Del` delete, `Ctrl+F` search, `Ctrl+,` settings (autostart, hotkey, absence
+detection, database file). The Report tab compares planned and actual time
+per task of a phase and exports tasks or time slices as CSV/JSON. The app refreshes every few seconds,
 so changes made with the CLI show up automatically. Only one instance runs;
 starting it again brings the window to the front. `--db <path>` works here too.
 

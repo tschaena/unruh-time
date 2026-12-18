@@ -28,6 +28,7 @@ public sealed class TrayIcon : IDisposable
             ToolTipText = "Ask what to do with the time when you come back after a break while a task runs",
         };
         menu.Items.Add(absenceItem);
+        menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => shell.ShowSettings()));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Exit", null, (_, _) => shell.Exit()));
         menu.Opening += (_, _) =>

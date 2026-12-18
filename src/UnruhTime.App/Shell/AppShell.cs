@@ -56,6 +56,7 @@ public sealed class AppShell : IDisposable
         };
         var mainViewModel = (MainViewModel)_main.DataContext;
         mainViewModel.ToggleMiniRequested += (_, _) => ToggleMiniWindow();
+        mainViewModel.SettingsRequested += (_, _) => ShowSettings();
 
         _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView);
         _mini = new MiniWindow(_miniViewModel) { Icon = AppIcons.WindowIcon };
@@ -148,10 +149,14 @@ public sealed class AppShell : IDisposable
     }
 
     /// <summary>Opens the dialog to record a new picker hotkey.</summary>
-    public void ChangeHotkey()
+    public void ChangeHotkey(Window? owner = null)
     {
         var dialog = new HotkeyDialog(_pickerHotkey, IsHotkeyActive, TrySetHotkey);
-        if (_main.IsVisible)
+        if (owner is not null)
+        {
+            dialog.Owner = owner;
+        }
+        else if (_main.IsVisible)
         {
             dialog.Owner = _main;
         }
@@ -236,6 +241,38 @@ public sealed class AppShell : IDisposable
         _picker.Closed += (_, _) => _picker = null;
         _picker.Show();
         _picker.Activate();
+    }
+
+    /// <summary>True after <see cref="Restart"/>: the app starts again once it has exited.</summary>
+    public bool RestartRequested { get; private set; }
+
+    /// <summary>Opens the settings dialog.</summary>
+    public void ShowSettings()
+    {
+        var dialog = new SettingsDialog(_app, this);
+        if (_main.IsVisible)
+        {
+            dialog.Owner = _main;
+        }
+        else
+        {
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        if (dialog.ShowDialog() == true)
+        {
+            _absence.Check();
+            _notifier.Notify();
+        }
+    }
+
+    public void SetDecimalHours(bool value) => ((MainViewModel)_main.DataContext).Report.DecimalHours = value;
+
+    /// <summary>Exits and starts the app again (e.g. after changing the database location).</summary>
+    public void Restart()
+    {
+        RestartRequested = true;
+        Exit();
     }
 
     /// <summary>Shows the main window on the day tab (today).</summary>

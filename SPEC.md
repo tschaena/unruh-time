@@ -62,9 +62,10 @@ Status: **draft v1**, for review before implementation.
 - Phase selector (defaults to the default phase) and a "set as default" action.
 - Task list: name, planned, actual, difference, progress bar
   (turns a warning colour above 100 %), status.
-- Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`) and
-  **Time slices** of the selected task (`Ctrl+3` / `Ctrl+T`); no separate
-  windows.
+- Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`),
+  **Time slices** of the selected task (`Ctrl+3` / `Ctrl+T`) and **Report**
+  (`Ctrl+4` / `Ctrl+R`); no separate windows. Settings: gear button or
+  `Ctrl+,`.
 - Running task is highlighted; elapsed time updates live.
 - Durations and times are shown with seconds (`h:mm:ss`, `HH:mm:ss`).
 - Start/stop by double-click or button; context menu for task actions (3.5).
@@ -168,11 +169,14 @@ Status: **draft v1**, for review before implementation.
   `absence.enabled false`; tray menu "Detect absence" toggles it.
 
 ### 3.7 Report
-- Per phase: table with task, planned, actual, difference (h and %),
-  status; totals row.
+- Report tab, per phase (opens on the phase of the Tasks tab): figures for
+  planned, actual and difference, "% of plan", how many tasks are over plan;
+  table with task, planned, actual, difference, %, a bar "actual vs.
+  planned" (red beyond the plan, mark = planned) and status; sortable.
 - Unplanned tasks (no estimate) are listed with actual only.
-- Durations shown as `h:mm` and decimal hours (setting).
-- Export from the report view to CSV / JSON (same format as the CLI).
+- Durations shown as `h:mm:ss` or decimal hours (checkbox, remembered).
+- Export from the report view to CSV / JSON (same format as the CLI):
+  tasks or time slices.
 
 ### 3.8 Tray icon and settings
 - Tray icon shows running/stopped state; tooltip = running task and time.
@@ -182,8 +186,12 @@ Status: **draft v1**, for review before implementation.
 - Closing the main window hides it to the tray (a one-time balloon explains
   this); the app ends only via "Exit". `--minimized` starts without the main
   window (for autostart).
-- Settings: hotkeys, idle threshold, start with Windows, database path,
-  duration format.
+- Settings dialog (gear button, `Ctrl+,`, tray "Settings…"): start with
+  Windows (HKCU Run entry, starts `--minimized`), report in decimal hours,
+  picker hotkey, absence detection and threshold, database file.
+- The database location is stored in `%LOCALAPPDATA%\UnruhTime\config.json`
+  (read by the app and the CLI; `--db` and `UNRUH_DB` take precedence);
+  changing it offers a restart. Existing data is not moved.
 - Theme follows Windows light/dark setting.
 
 ---
@@ -275,13 +283,18 @@ Settings page,2.5,
   src/UnruhTime.Cli     console app, executable name "unruh"
   tests/UnruhTime.Tests unit tests for Core
   ```
-- **Database**: `%LOCALAPPDATA%\UnruhTime\unruh.db` (configurable), WAL mode,
+- **Database**: `%LOCALAPPDATA%\UnruhTime\unruh.db` (configurable: `--db`,
+  `UNRUH_DB`, or `config.json` from the settings), WAL mode,
   schema migrations on startup (`PRAGMA user_version`). A new database starts
   with one phase named "Default". Concurrent use by GUI and CLI; the GUI
   refreshes when the DB changes (file watcher / polling).
 - **Single instance** GUI (second start brings the existing window forward).
-- **Build**: `dotnet publish` self-contained, single-file, win-x64 →
-  `UnruhTime.exe` (window title "Unruh Time") and `unruh.exe`. Installer (optional, later).
+- **Build**: `publish.ps1` runs `dotnet publish` self-contained, single-file,
+  win-x64 → `UnruhTime.exe` (window title "Unruh Time", ~170 MB) and
+  `unruh.exe` (~75 MB); no .NET needed on the target machine. `-Compress`
+  halves the size but makes the app use ~130 MB more memory while running.
+  Icon: `src/UnruhTime.App/Assets/UnruhTime.ico` (the balance wheel).
+  Installer (optional, later).
 
 ### 5.1 Schema (draft)
 
