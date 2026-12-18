@@ -119,7 +119,9 @@ public partial class SplitDialog : Window
 
     private void SplitSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_updating)
+        // A slice shorter than 2 seconds has no whole second inside it to split at.
+        var lastSecond = Math.Floor(SplitSlider.Maximum) - 1;
+        if (_updating || lastSecond < 1)
         {
             return;
         }
@@ -127,7 +129,7 @@ public partial class SplitDialog : Window
         var at = RoundToMinute(_start + TimeSpan.FromSeconds(Math.Round(e.NewValue)));
         if (at <= _start || at >= _end)
         {
-            at = _start + TimeSpan.FromSeconds(Math.Clamp(Math.Round(e.NewValue), 1, SplitSlider.Maximum - 1));
+            at = _start + TimeSpan.FromSeconds(Math.Clamp(Math.Round(e.NewValue), 1, lastSecond));
         }
 
         ErrorText.Visibility = Visibility.Collapsed;

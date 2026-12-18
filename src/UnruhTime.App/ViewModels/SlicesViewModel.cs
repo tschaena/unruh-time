@@ -407,8 +407,15 @@ public sealed partial class SlicesViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(SingleSlice))]
     private void Split()
     {
-        if (_selection is not [{ Info: { } info }])
+        if (_selection is not [{ Info: { } info } row])
         {
+            return;
+        }
+
+        if (row.Duration < TimeSpan.FromSeconds(2))
+        {
+            MessageBox.Show(Owner!, $"This slice is only {Duration.FormatHms(row.Duration)} long and cannot be split. Use Reassign to move it to another task, or Delete.",
+                "Split time slice", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
