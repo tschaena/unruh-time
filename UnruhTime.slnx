@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UnruhTime.Cli/UnruhTime.Cli.csproj" />
+    <Project Path="src/UnruhTime.Core/UnruhTime.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UnruhTime.Tests/UnruhTime.Tests.csproj" />
+  </Folder>
+</Solution>

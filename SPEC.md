@@ -1,0 +1,264 @@
+# Unruh Time — Specification
+
+A small, personal time-tracking app for Windows. Tasks are planned in named
+**planning phases**, time is tracked against them, and a report compares planned
+vs. actual time per task.
+
+Status: **draft v1**, for review before implementation.
+
+---
+
+## 1. Goals and non-goals
+
+**Goals**
+- Plan tasks with an estimated time in a named planning phase.
+- Track time with one click; always see what is running (mini window).
+- Switch to or create a task very quickly (global hotkey `Ctrl+Alt+G`, like Grindstone).
+- Fix mistakes afterwards, especially "forgot to switch task" (split / reassign time).
+- Detect absence and ask what to do with the away time.
+- Report planned vs. actual per task and phase.
+- Bulk-create tasks and export data from the command line (JSON / CSV).
+- Ships as a self-contained Windows build, data stored in SQLite.
+
+**Non-goals (v1)**
+- Categories, tags, projects, sub-tasks — tasks are a flat list per phase.
+- Multi-user, sync, cloud, billing/rates, invoices.
+- Start/end dates on phases.
+
+---
+
+## 2. Concepts
+
+### Phase (planning phase)
+- Has a **name** (unique) and a status: `active` or `closed`.
+- Exactly **one phase is the default**. Newly created tasks (GUI quick-add,
+  main window, CLI import without `--phase`) go into the default phase.
+- The default phase can be changed at any time (GUI and CLI).
+- Closing a phase hides it from the task pickers; its report stays available.
+  A closed phase cannot be the default.
+
+### Task
+- Belongs to exactly one phase.
+- Fields: `name`, `description` (optional), `planned` (duration, optional),
+  `status` (`open` / `done` / `archived`), sort order.
+- Task names are unique within a phase.
+- Actual time = sum of its time entries.
+
+### Time entry
+- Belongs to one task. Fields: `start`, `end` (null = running), `note` (optional).
+- **At most one entry is running** at any time. Starting a task stops the
+  running one at the same instant.
+- Entries never overlap (enforced on edit; an overlapping edit is rejected
+  with a clear message).
+- Times are stored in UTC, displayed in local time.
+
+---
+
+## 3. Features
+
+### 3.1 Main window
+- Phase selector (defaults to the default phase) and a "set as default" action.
+- Task list: name, planned, actual, difference, progress bar
+  (turns a warning colour above 100 %), status.
+- Running task is highlighted; elapsed time updates live.
+- Start/stop by double-click or button; context menu for task actions (3.4).
+- Filter: show / hide done tasks. Search box.
+- **Day view / timeline**: list of time entries for a chosen day, with
+  task, start, end, duration — the place to correct and split entries.
+
+### 3.2 Mini window
+- Small, borderless, **always on top**, draggable; position is remembered.
+- Shows: running task name, elapsed time for the current entry, today's
+  total for that task.
+- Buttons: stop/start and switch / new task
+  (opens the task picker, 3.3).
+- Can be shown/hidden via tray icon and hotkey.
+
+### 3.3 Task picker (switch or create)
+- Global hotkey **`Ctrl+Alt+G`** (same as Grindstone; configurable) opens one
+  small input box, centred on screen, focused.
+- Typing filters the open tasks of active phases (default phase first,
+  fuzzy match on name). `↑`/`↓` select, `Enter` starts the selected task.
+- If the typed text matches no task exactly, the list shows an entry
+  **"Create 'xyz'"**; `Enter` on it creates the task in the default phase
+  **and starts it**. `Shift+Enter` = create without starting.
+- Optional suffixes in the input:
+  - `~2h30m` estimate for a new task (also `~1.5h`, `~90m`).
+  - `@10:30` **switch retroactively**: the running entry is cut at 10:30 and
+    the chosen/new task starts at 10:30. This is the fast path for
+    "I forgot to switch".
+- `Esc` closes the box without changes.
+- The same picker is used by the mini window ("switch") and the tray menu.
+
+### 3.4 Editing, splitting, moving, merging
+- **Edit task**: rename, change planned time, description, status.
+- **Edit time entry**: change start / end / note, delete.
+- **Split time entry** (the "forgot to switch" fix):
+  pick an entry, choose a split time → the part after (or before) that time is
+  assigned to another task (existing or newly created). Splitting at several
+  points is possible by repeating.
+- **Reassign time entry**: move one or more entries to another task.
+- **Add manual entry**: add a time entry for a task with start/end
+  (rejected if it overlaps).
+- **Move task**: to another phase (with all its entries).
+- **Merge tasks**: merge task A into task B → A's entries move to B,
+  planned times are added, A is deleted.
+- **Delete task**: only with confirmation; deletes its entries.
+
+### 3.5 Absence detection
+- Uses Windows idle time (no keyboard/mouse input) plus lock / sleep / resume
+  events.
+- Threshold configurable (default **5 minutes**). Only active while a task
+  is running.
+- When the user returns, a dialog shows: "You were away from 10:12 to 10:47
+  (35 min)" with the options:
+  1. **Keep** — the time counts for the running task.
+  2. **Discard** — the running entry is cut at the start of the absence;
+     tracking resumes now (checkbox "resume tracking", default on).
+  3. **Assign to another task** — the away period becomes an entry of a
+     chosen / new task (e.g. "Meeting"); tracking of the original task
+     resumes now.
+- If the user doesn't answer, the timer keeps running unchanged; the dialog
+  stays until answered.
+- Sleep / shutdown: on resume the same dialog appears for the sleep period.
+  If the app was closed while a timer was running, the entry is stopped at
+  the last recorded heartbeat (written every minute) and the user is informed
+  on next start.
+
+### 3.6 Report
+- Per phase: table with task, planned, actual, difference (h and %),
+  status; totals row.
+- Unplanned tasks (no estimate) are listed with actual only.
+- Durations shown as `h:mm` and decimal hours (setting).
+- Export from the report view to CSV / JSON (same format as the CLI).
+
+### 3.7 Tray icon and settings
+- Tray icon shows running/stopped state; tooltip = running task and time.
+- Menu: show main window, show/hide mini window, stop, task picker, exit.
+- Closing the main window minimises to tray (setting).
+- Settings: hotkeys, idle threshold, start with Windows, database path,
+  duration format.
+- Theme follows Windows light/dark setting.
+
+---
+
+## 4. Command line (`unruh`)
+
+The CLI works on the same database and can run while the GUI is open.
+
+```
+unruh phase list
+unruh phase create <name> [--default]
+unruh phase default <name>
+unruh phase close <name>
+unruh phase reopen <name>
+unruh phase rename <old> <new>
+
+unruh import <file.json|file.csv> [--phase <name>] [--dry-run]
+unruh export [--phase <name>] [--format json|csv] [--entries] [-o <file>]
+unruh report [--phase <name>] [--format table|json|csv]
+
+unruh task list [--phase <name>]
+unruh task add <name> [--planned 2h30m] [--description <text>] [--phase <name>]
+unruh task done <task> [--phase <name>]
+unruh start <task> [--phase <name>] [--at 10:30] [--create]
+unruh stop [--at 17:45]
+unruh status
+
+global option: --db <path>   (or environment variable UNRUH_DB)
+```
+
+- `--phase` omitted → default phase.
+- `<task>` may be the exact name or a unique part of it (case-insensitive).
+- `--at` accepts `HH:mm` (today) or `yyyy-MM-dd HH:mm`; `start --at` is the
+  retroactive switch.
+- Exit code ≠ 0 and a readable message on errors.
+- `import` is idempotent per task name: an existing task with the same name in
+  the target phase is updated (planned, description), not duplicated.
+  `--dry-run` shows what would change.
+
+### 4.1 Import formats
+
+JSON (the `phase` block is optional; if given, the phase is created if missing
+and used as target unless `--phase` overrides it):
+
+```json
+{
+  "phase": "Sprint 2027-01",
+  "tasks": [
+    { "name": "API auth", "planned": "6h", "description": "OAuth login" },
+    { "name": "Settings page", "planned": "2h30m" }
+  ]
+}
+```
+
+CSV (UTF-8, header required, `,` or `;` detected automatically):
+
+```csv
+name,planned,description
+API auth,6h,OAuth login
+Settings page,2.5,
+```
+
+`planned` accepts `6h`, `2h30m`, `90m`, `1:30` or a plain decimal number
+(= hours).
+
+### 4.2 Export formats
+- `export` (tasks): `phase, name, description, planned_hours, actual_hours,
+  difference_hours, status`.
+- `export --entries`: one row per time entry: `phase, task, start, end,
+  duration_hours, note` (ISO 8601 local time with offset).
+- JSON uses the same field names.
+
+---
+
+## 5. Technical design
+
+- **Stack**: C# / .NET 10 (LTS), WPF (Fluent theme, `ThemeMode=System`),
+  SQLite via Microsoft.Data.Sqlite with plain SQL (no ORM), CLI parsing with
+  System.CommandLine.
+- **Solution layout**
+  ```
+  src/UnruhTime.Core    domain, persistence, import/export, report, time-entry ops
+  src/UnruhTime.App     WPF app (main window, mini window, tray, hotkeys, idle)
+  src/UnruhTime.Cli     console app, executable name "unruh"
+  tests/UnruhTime.Tests unit tests for Core
+  ```
+- **Database**: `%LOCALAPPDATA%\UnruhTime\unruh.db` (configurable), WAL mode,
+  schema migrations on startup (`PRAGMA user_version`). A new database starts
+  with one phase named "Default". Concurrent use by GUI and CLI; the GUI
+  refreshes when the DB changes (file watcher / polling).
+- **Single instance** GUI (second start brings the existing window forward).
+- **Build**: `dotnet publish` self-contained, single-file, win-x64 →
+  `Unruh Time.exe` and `unruh.exe`. Installer (optional, later).
+
+### 5.1 Schema (draft)
+
+```
+phase       (id, name UNIQUE NOCASE, is_default, status, created_utc)
+task        (id, phase_id → phase, name NOCASE, description, planned_minutes NULL,
+             status, sort_order, created_utc;  UNIQUE(phase_id, name))
+time_entry  (id, task_id → task, start_utc, end_utc NULL, note)
+            times in Unix seconds; partial unique index = max. one running entry
+setting     (key, value)
+```
+
+---
+
+## 6. Milestones
+
+| # | Content | Done when |
+|---|---------|-----------|
+| M1 | Core, DB, CLI (phases, import/export, report, start/stop) + tests | Import a JSON, start/stop via CLI, report shows numbers |
+| M2 | Main window: phase selector, task list, live timer, edit task | Tracking works from the GUI |
+| M3 | Mini window, tray, task picker (`Ctrl+Alt+G`), retroactive switch | Daily use possible without the main window |
+| M4 | Day view, edit/split/reassign entries, move/merge tasks | "Forgot to switch" can be fixed in < 30 s |
+| M5 | Absence detection, sleep/crash handling | Away time is asked for |
+| M6 | Report view, settings, single-file build | `Unruh Time.exe` runs on a clean machine |
+
+---
+
+## 7. Open points
+
+- Icon (idea: stylised balance wheel).
+- ~~Should done tasks still be startable?~~ Yes: starting a done task reopens it.

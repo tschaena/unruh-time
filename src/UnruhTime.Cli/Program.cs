@@ -1,0 +1,440 @@
+﻿using System.CommandLine;
+using System.Globalization;
+using System.Text;
+using UnruhTime.Core;
+using UnruhTime.Core.IO;
+using UnruhTime.Core.Services;
+
+namespace UnruhTime.Cli;
+
+public static class Program
+{
+    private static readonly Option<string?> DbOption = new("--db")
+    {
+        Description = "Path of the database file (default: %LOCALAPPDATA%\\UnruhTime\\unruh.db or $UNRUH_DB).",
+        Recursive = true,
+    };
+
+    public static int Main(string[] args)
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        var root = new RootCommand("Unruh Time — plan tasks in phases, track time, compare planned vs. actual.")
+        {
+            DbOption,
+            PhaseCommand(),
+            TaskCommand(),
+            ImportCommand(),
+            ExportCommand(),
+            ReportCommand(),
+            StartCommand(),
+            StopCommand(),
+            StatusCommand(),
+        };
+        return root.Parse(args).Invoke();
+    }
+
+    // ---- phase ---------------------------------------------------------------------------
+
+    private static Command PhaseCommand()
+    {
+        var cmd = new Command("phase", "Manage planning phases.");
+
+        var list = new Command("list", "List all phases.");
+        list.SetAction(Run((app, _) =>
+        {
+            var phases = app.Phases.List();
+            Table.Print(
+                ["", "Phase", "Status", "Tasks", "Planned", "Actual"],
+                phases.Select(p =>
+                {
+                    var report = app.Reports.ForPhase(p.Id);
+                    return new[]
+                    {
+                        p.IsDefault ? "*" : "",
+                        p.Name,
+                        p.State.ToString().ToLowerInvariant(),
+                        report.Rows.Count.ToString(CultureInfo.InvariantCulture),
+                        Duration.FormatHm(report.TotalPlanned),
+                        Duration.FormatHm(report.TotalActual),
+                    };
+                }),
+                rightAligned: [3, 4, 5]);
+            Console.WriteLine("* = default phase");
+        }));
+
+        var nameArg = new Argument<string>("name") { Description = "Phase name." };
+        var defaultOpt = new Option<bool>("--default") { Description = "Make it the default phase." };
+        var create = new Command("create", "Create a phase.") { nameArg, defaultOpt };
+        create.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Create(r.GetRequiredValue(nameArg), r.GetValue(defaultOpt));
+            Console.WriteLine($"Created phase '{phase.Name}'{(phase.IsDefault ? " (default)" : "")}.");
+        }));
+
+        var defaultName = new Argument<string>("name") { Description = "Phase name." };
+        var setDefault = new Command("default", "Set the default phase (new tasks go there).") { defaultName };
+        setDefault.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.SetDefault(r.GetRequiredValue(defaultName));
+            Console.WriteLine($"'{phase.Name}' is now the default phase.");
+        }));
+
+        var closeName = new Argument<string>("name") { Description = "Phase name." };
+        var close = new Command("close", "Close a phase (its report stays available).") { closeName };
+        close.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Close(r.GetRequiredValue(closeName));
+            Console.WriteLine($"Closed phase '{phase.Name}'.");
+        }));
+
+        var reopenName = new Argument<string>("name") { Description = "Phase name." };
+        var reopen = new Command("reopen", "Reopen a closed phase.") { reopenName };
+        reopen.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Reopen(r.GetRequiredValue(reopenName));
+            Console.WriteLine($"Reopened phase '{phase.Name}'.");
+        }));
+
+        var oldName = new Argument<string>("old") { Description = "Current name." };
+        var newName = new Argument<string>("new") { Description = "New name." };
+        var rename = new Command("rename", "Rename a phase.") { oldName, newName };
+        rename.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Rename(r.GetRequiredValue(oldName), r.GetRequiredValue(newName));
+            Console.WriteLine($"Renamed phase to '{phase.Name}'.");
+        }));
+
+        cmd.Add(list);
+        cmd.Add(create);
+        cmd.Add(setDefault);
+        cmd.Add(close);
+        cmd.Add(reopen);
+        cmd.Add(rename);
+        return cmd;
+    }
+
+    // ---- task ----------------------------------------------------------------------------
+
+    private static Command TaskCommand()
+    {
+        var cmd = new Command("task", "Manage tasks.");
+
+        var phaseOpt = PhaseOption();
+        var allOpt = new Option<bool>("--all") { Description = "Include archived tasks." };
+        var list = new Command("list", "List the tasks of a phase.") { phaseOpt, allOpt };
+        list.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(phaseOpt));
+            var running = app.Tracking.GetRunning();
+            var actuals = app.Reports.ActualsOfPhase(phase.Id);
+            var tasks = app.Tasks.List(phase.Id, r.GetValue(allOpt));
+            Console.WriteLine($"Phase: {phase.Name}{(phase.IsDefault ? " (default)" : "")}");
+            Table.Print(
+                ["", "Task", "Planned", "Actual", "Diff", "Status"],
+                tasks.Select(t =>
+                {
+                    var actual = actuals.GetValueOrDefault(t.Id);
+                    return new[]
+                    {
+                        running?.Task.Id == t.Id ? ">" : "",
+                        t.Name,
+                        t.Planned is { } p ? Duration.FormatHm(p) : "-",
+                        Duration.FormatHm(actual),
+                        t.Planned is { } pl ? Signed(actual - pl) : "",
+                        t.State.ToString().ToLowerInvariant(),
+                    };
+                }),
+                rightAligned: [2, 3, 4]);
+        }));
+
+        var nameArg = new Argument<string>("name") { Description = "Task name." };
+        var plannedOpt = new Option<string?>("--planned", "-p") { Description = "Planned time, e.g. 2h30m, 90m, 1.5." };
+        var descriptionOpt = new Option<string?>("--description", "-d") { Description = "Description." };
+        var addPhaseOpt = PhaseOption();
+        var add = new Command("add", "Add a task (to the default phase unless --phase is given).")
+        {
+            nameArg, plannedOpt, descriptionOpt, addPhaseOpt,
+        };
+        add.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(addPhaseOpt));
+            var planned = r.GetValue(plannedOpt) is { } p ? Duration.Parse(p) : (TimeSpan?)null;
+            var task = app.Tasks.Add(phase.Id, r.GetRequiredValue(nameArg), planned, r.GetValue(descriptionOpt));
+            Console.WriteLine($"Added '{task.Name}' to phase '{phase.Name}'{(planned is { } pl ? $" (planned {Duration.FormatHm(pl)})" : "")}.");
+        }));
+
+        var doneName = new Argument<string>("task") { Description = "Task name (or a unique part of it)." };
+        var donePhase = PhaseOption();
+        var done = new Command("done", "Mark a task as done.") { doneName, donePhase };
+        done.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(donePhase));
+            var task = app.Tasks.Resolve(phase.Id, r.GetRequiredValue(doneName));
+            app.Tasks.Update(task with { State = TaskState.Done });
+            Console.WriteLine($"Marked '{task.Name}' as done.");
+        }));
+
+        cmd.Add(list);
+        cmd.Add(add);
+        cmd.Add(done);
+        return cmd;
+    }
+
+    // ---- import / export / report ------------------------------------------------------
+
+    private static Command ImportCommand()
+    {
+        var fileArg = new Argument<FileInfo>("file") { Description = "JSON or CSV file with tasks." };
+        var phaseOpt = PhaseOption("Target phase (overrides the phase in the file; must exist).");
+        var dryRunOpt = new Option<bool>("--dry-run") { Description = "Only show what would change." };
+        var cmd = new Command("import", "Create or update tasks from a JSON or CSV file.") { fileArg, phaseOpt, dryRunOpt };
+        cmd.SetAction(Run((app, r) =>
+        {
+            var file = ImportReader.ReadFile(r.GetRequiredValue(fileArg).FullName);
+            var dryRun = r.GetValue(dryRunOpt);
+            var plan = dryRun
+                ? app.Import.Preview(file, r.GetValue(phaseOpt))
+                : app.Import.Run(file, r.GetValue(phaseOpt));
+
+            if (plan.CreatesPhase)
+            {
+                Console.WriteLine($"{(dryRun ? "Would create" : "Created")} phase '{plan.PhaseName}'.");
+            }
+
+            foreach (var c in plan.Changes.Where(c => c.Action != ImportAction.Unchanged))
+            {
+                var planned = c.Task.Planned is { } p ? $" ({Duration.FormatHm(p)})" : "";
+                Console.WriteLine($"  {(c.Action == ImportAction.Create ? "+" : "~")} {c.Task.Name}{planned}");
+            }
+
+            Console.WriteLine(
+                $"{(dryRun ? "Dry run — nothing changed. " : "")}Phase '{plan.PhaseName}': " +
+                $"{plan.Count(ImportAction.Create)} new, {plan.Count(ImportAction.Update)} updated, " +
+                $"{plan.Count(ImportAction.Unchanged)} unchanged.");
+        }));
+        return cmd;
+    }
+
+    private static Command ExportCommand()
+    {
+        var phaseOpt = PhaseOption();
+        var formatOpt = FormatOption();
+        var entriesOpt = new Option<bool>("--entries") { Description = "Export time entries instead of tasks." };
+        var outOpt = new Option<FileInfo?>("--output", "-o") { Description = "Write to a file instead of the console." };
+        var cmd = new Command("export", "Export tasks (planned/actual) or time entries of a phase.")
+        {
+            phaseOpt, formatOpt, entriesOpt, outOpt,
+        };
+        cmd.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(phaseOpt));
+            var format = r.GetValue(formatOpt) == "json" ? ExportFormat.Json : ExportFormat.Csv;
+            var text = r.GetValue(entriesOpt)
+                ? app.Export.Entries(phase.Id, format)
+                : app.Export.Tasks(phase.Id, format);
+            Output(text, r.GetValue(outOpt));
+        }));
+        return cmd;
+    }
+
+    private static Command ReportCommand()
+    {
+        var phaseOpt = PhaseOption();
+        var formatOpt = new Option<string>("--format", "-f")
+        {
+            Description = "Output format.",
+            DefaultValueFactory = _ => "table",
+        };
+        formatOpt.AcceptOnlyFromAmong("table", "csv", "json");
+        var cmd = new Command("report", "Planned vs. actual time per task of a phase.") { phaseOpt, formatOpt };
+        cmd.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(phaseOpt));
+            switch (r.GetValue(formatOpt))
+            {
+                case "csv":
+                    Console.Write(app.Export.Tasks(phase.Id, ExportFormat.Csv));
+                    return;
+                case "json":
+                    Console.Write(app.Export.Tasks(phase.Id, ExportFormat.Json));
+                    return;
+            }
+
+            var report = app.Reports.ForPhase(phase.Id);
+            Console.WriteLine($"Report: {phase.Name}");
+            var rows = report.Rows.Select(row => new[]
+            {
+                row.Task.Name,
+                row.Planned is { } p ? Duration.FormatHm(p) : "-",
+                Duration.FormatHm(row.Actual),
+                row.Difference is { } d ? Signed(d) : "",
+                row.Percent is { } pct ? $"{pct:0}%" : "",
+                row.Task.State.ToString().ToLowerInvariant(),
+            }).ToList();
+            rows.Add(
+            [
+                "Total",
+                Duration.FormatHm(report.TotalPlanned),
+                Duration.FormatHm(report.TotalActual),
+                Signed(report.TotalDifference),
+                report.TotalPercent is { } tp ? $"{tp:0}%" : "",
+                "",
+            ]);
+            Table.Print(["Task", "Planned", "Actual", "Diff", "%", "Status"], rows, rightAligned: [1, 2, 3, 4], separatorBeforeLast: true);
+        }));
+        return cmd;
+    }
+
+    // ---- start / stop / status -----------------------------------------------------------
+
+    private static Command StartCommand()
+    {
+        var taskArg = new Argument<string>("task") { Description = "Task name (or a unique part of it)." };
+        var phaseOpt = PhaseOption();
+        var atOpt = AtOption("Start time for a retroactive switch, e.g. 10:30 (the running entry is cut there).");
+        var createOpt = new Option<bool>("--create", "-c") { Description = "Create the task if it does not exist." };
+        var cmd = new Command("start", "Start tracking a task (stops the running one).") { taskArg, phaseOpt, atOpt, createOpt };
+        cmd.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(phaseOpt));
+            var name = r.GetRequiredValue(taskArg);
+            TaskItem task;
+            try
+            {
+                task = app.Tasks.Resolve(phase.Id, name);
+            }
+            catch (UnruhException) when (r.GetValue(createOpt))
+            {
+                task = app.Tasks.Add(phase.Id, name);
+                Console.WriteLine($"Created task '{task.Name}' in phase '{phase.Name}'.");
+            }
+
+            var at = ParseAt(app, r.GetValue(atOpt));
+            var entry = app.Tracking.Start(task.Id, at);
+            Console.WriteLine($"Tracking '{task.Name}' since {LocalTime(app, entry.Start)}.");
+        }));
+        return cmd;
+    }
+
+    private static Command StopCommand()
+    {
+        var atOpt = AtOption("Stop time, e.g. 17:45.");
+        var cmd = new Command("stop", "Stop tracking.") { atOpt };
+        cmd.SetAction(Run((app, r) =>
+        {
+            var running = app.Tracking.GetRunning();
+            var stopped = app.Tracking.Stop(ParseAt(app, r.GetValue(atOpt)));
+            if (stopped is null || running is null)
+            {
+                Console.WriteLine("Nothing is running.");
+                return;
+            }
+
+            Console.WriteLine(
+                $"Stopped '{running.Task.Name}' at {LocalTime(app, stopped.End!.Value)} " +
+                $"({Duration.FormatHm(stopped.End.Value - stopped.Start)}).");
+        }));
+        return cmd;
+    }
+
+    private static Command StatusCommand()
+    {
+        var cmd = new Command("status", "Show what is being tracked.");
+        cmd.SetAction(Run((app, _) =>
+        {
+            var running = app.Tracking.GetRunning();
+            if (running is null)
+            {
+                Console.WriteLine("Not tracking.");
+                return;
+            }
+
+            var elapsed = app.Clock.GetUtcNow() - running.Entry.Start;
+            Console.WriteLine(
+                $"Tracking '{running.Task.Name}' ({running.Phase.Name}) since {LocalTime(app, running.Entry.Start)} — {Duration.FormatHm(elapsed)}.");
+        }));
+        return cmd;
+    }
+
+    // ---- helpers -------------------------------------------------------------------------
+
+    private static Option<string?> PhaseOption(string description = "Phase name (default: the default phase).")
+        => new("--phase") { Description = description };
+
+    private static Option<string?> AtOption(string description) => new("--at") { Description = description };
+
+    private static Option<string> FormatOption()
+    {
+        var opt = new Option<string>("--format", "-f")
+        {
+            Description = "Output format.",
+            DefaultValueFactory = _ => "csv",
+        };
+        opt.AcceptOnlyFromAmong("csv", "json");
+        return opt;
+    }
+
+    private static Func<ParseResult, int> Run(Action<UnruhApp, ParseResult> action) => result =>
+    {
+        try
+        {
+            var app = new UnruhApp(result.GetValue(DbOption));
+            action(app, result);
+            return 0;
+        }
+        catch (UnruhException ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            return 1;
+        }
+        catch (IOException ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            return 1;
+        }
+    };
+
+    /// <summary>"10:30" (today, local time) or "2027-01-05 10:30".</summary>
+    private static DateTimeOffset? ParseAt(UnruhApp app, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var tz = app.Clock.LocalTimeZone;
+        var today = TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), tz).Date;
+        DateTime local;
+        if (TimeOnly.TryParseExact(text.Trim(), ["H:mm", "HH:mm", "H:mm:ss", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+        {
+            local = today + time.ToTimeSpan();
+        }
+        else if (!DateTime.TryParseExact(text.Trim(), ["yyyy-MM-dd H:mm", "yyyy-MM-dd HH:mm", "yyyy-MM-ddTHH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out local))
+        {
+            throw new UnruhException($"Invalid time '{text}'. Use HH:mm or yyyy-MM-dd HH:mm.");
+        }
+
+        return new DateTimeOffset(local, tz.GetUtcOffset(local));
+    }
+
+    private static string LocalTime(UnruhApp app, DateTimeOffset value)
+    {
+        var local = TimeZoneInfo.ConvertTime(value, app.Clock.LocalTimeZone);
+        var today = TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), app.Clock.LocalTimeZone).Date;
+        return local.Date == today ? local.ToString("HH:mm") : local.ToString("yyyy-MM-dd HH:mm");
+    }
+
+    private static string Signed(TimeSpan value) => value > TimeSpan.Zero ? "+" + Duration.FormatHm(value) : Duration.FormatHm(value);
+
+    private static void Output(string text, FileInfo? file)
+    {
+        if (file is null)
+        {
+            Console.Write(text);
+            return;
+        }
+
+        File.WriteAllText(file.FullName, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        Console.WriteLine($"Wrote {file.FullName}");
+    }
+}

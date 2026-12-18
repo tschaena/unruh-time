@@ -1,0 +1,9 @@
+{
+  "phase": "Sprint 2027-01",
+  "tasks": [
+    { "name": "API auth", "planned": "6h", "description": "OAuth login" },
+    { "name": "Settings page", "planned": "2h30m" },
+    { "name": "Bugfixing", "planned": 4 },
+    { "name": "Meetings" }
+  ]
+}
