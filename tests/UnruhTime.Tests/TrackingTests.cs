@@ -34,11 +34,11 @@ public class TrackingTests : IDisposable
         _t.Clock.Advance(TimeSpan.FromMinutes(5));
         var second = _t.App.Tracking.Start(a.Id);
         Assert.Equal(first.Id, second.Id);
-        Assert.Single(_t.App.Tracking.EntriesOfPhase(PhaseId));
+        Assert.Single(_t.App.Tracking.SlicesOfPhase(PhaseId));
     }
 
     [Fact]
-    public void RetroactiveSwitchCutsTheRunningEntry()
+    public void RetroactiveSwitchCutsTheRunningSlice()
     {
         var a = _t.App.Tasks.Add(PhaseId, "A");
         var b = _t.App.Tasks.Add(PhaseId, "B");
@@ -46,11 +46,11 @@ public class TrackingTests : IDisposable
         _t.Clock.Now = _t.At(11, 0);
         _t.App.Tracking.Start(b.Id, _t.At(10, 30));  // forgot to switch at 10:30
 
-        var entries = _t.App.Tracking.EntriesOfPhase(PhaseId);
-        Assert.Equal(2, entries.Count);
-        Assert.Equal(_t.At(10, 30), entries[0].End);
-        Assert.Equal(_t.At(10, 30), entries[1].Start);
-        Assert.Null(entries[1].End);
+        var slices = _t.App.Tracking.SlicesOfPhase(PhaseId);
+        Assert.Equal(2, slices.Count);
+        Assert.Equal(_t.At(10, 30), slices[0].End);
+        Assert.Equal(_t.At(10, 30), slices[1].Start);
+        Assert.Null(slices[1].End);
     }
 
     [Fact]
@@ -63,12 +63,12 @@ public class TrackingTests : IDisposable
         _t.Clock.Now = _t.At(11, 0);
 
         var ex = Assert.Throws<UnruhException>(() => _t.App.Tracking.Start(b.Id, _t.At(9, 0)));
-        Assert.Contains("before the running entry started", ex.Message);
+        Assert.Contains("before the running slice started", ex.Message);
         Assert.Equal(a.Id, _t.App.Tracking.GetRunning()!.Task.Id);
     }
 
     [Fact]
-    public void SwitchingAtTheStartOfTheRunningEntryReplacesIt()
+    public void SwitchingAtTheStartOfTheRunningSliceReplacesIt()
     {
         var a = _t.App.Tasks.Add(PhaseId, "A");
         var b = _t.App.Tasks.Add(PhaseId, "B");
@@ -76,8 +76,8 @@ public class TrackingTests : IDisposable
         _t.Clock.Advance(TimeSpan.FromMinutes(20));
         _t.App.Tracking.Start(b.Id, _t.At(8, 0));
 
-        var entry = Assert.Single(_t.App.Tracking.EntriesOfPhase(PhaseId));
-        Assert.Equal(b.Id, entry.TaskId);
+        var slice = Assert.Single(_t.App.Tracking.SlicesOfPhase(PhaseId));
+        Assert.Equal(b.Id, slice.TaskId);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class TrackingTests : IDisposable
     }
 
     [Fact]
-    public void StartOverlappingAnEarlierEntryIsRejected()
+    public void StartOverlappingAnEarlierSliceIsRejected()
     {
         var a = _t.App.Tasks.Add(PhaseId, "A");
         var b = _t.App.Tasks.Add(PhaseId, "B");

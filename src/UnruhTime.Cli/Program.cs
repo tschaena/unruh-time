@@ -219,18 +219,18 @@ public static class Program
     {
         var phaseOpt = PhaseOption();
         var formatOpt = FormatOption();
-        var entriesOpt = new Option<bool>("--entries") { Description = "Export time entries instead of tasks." };
+        var slicesOpt = new Option<bool>("--slices", "--entries") { Description = "Export time slices instead of tasks." };
         var outOpt = new Option<FileInfo?>("--output", "-o") { Description = "Write to a file instead of the console." };
-        var cmd = new Command("export", "Export tasks (planned/actual) or time entries of a phase.")
+        var cmd = new Command("export", "Export tasks (planned/actual) or time slices of a phase.")
         {
-            phaseOpt, formatOpt, entriesOpt, outOpt,
+            phaseOpt, formatOpt, slicesOpt, outOpt,
         };
         cmd.SetAction(Run((app, r) =>
         {
             var phase = app.Phases.Resolve(r.GetValue(phaseOpt));
             var format = r.GetValue(formatOpt) == "json" ? ExportFormat.Json : ExportFormat.Csv;
-            var text = r.GetValue(entriesOpt)
-                ? app.Export.Entries(phase.Id, format)
+            var text = r.GetValue(slicesOpt)
+                ? app.Export.Slices(phase.Id, format)
                 : app.Export.Tasks(phase.Id, format);
             Output(text, r.GetValue(outOpt));
         }));
@@ -291,7 +291,7 @@ public static class Program
     {
         var taskArg = new Argument<string>("task") { Description = "Task name (or a unique part of it)." };
         var phaseOpt = PhaseOption();
-        var atOpt = AtOption("Start time for a retroactive switch, e.g. 10:30 (the running entry is cut there).");
+        var atOpt = AtOption("Start time for a retroactive switch, e.g. 10:30 (the running slice is cut there).");
         var createOpt = new Option<bool>("--create", "-c") { Description = "Create the task if it does not exist." };
         var cmd = new Command("start", "Start tracking a task (stops the running one).") { taskArg, phaseOpt, atOpt, createOpt };
         cmd.SetAction(Run((app, r) =>
@@ -310,8 +310,8 @@ public static class Program
             }
 
             var at = ParseAt(app, r.GetValue(atOpt));
-            var entry = app.Tracking.Start(task.Id, at);
-            Console.WriteLine($"Tracking '{task.Name}' since {LocalTime(app, entry.Start)}.");
+            var slice = app.Tracking.Start(task.Id, at);
+            Console.WriteLine($"Tracking '{task.Name}' since {LocalTime(app, slice.Start)}.");
         }));
         return cmd;
     }
@@ -349,9 +349,9 @@ public static class Program
                 return;
             }
 
-            var elapsed = app.Clock.GetUtcNow() - running.Entry.Start;
+            var elapsed = app.Clock.GetUtcNow() - running.Slice.Start;
             Console.WriteLine(
-                $"Tracking '{running.Task.Name}' ({running.Phase.Name}) since {LocalTime(app, running.Entry.Start)} — {Duration.FormatHm(elapsed)}.");
+                $"Tracking '{running.Task.Name}' ({running.Phase.Name}) since {LocalTime(app, running.Slice.Start)} — {Duration.FormatHm(elapsed)}.");
         }));
         return cmd;
     }

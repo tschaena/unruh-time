@@ -1,0 +1,81 @@
+using System.Windows;
+using UnruhTime.Core;
+
+namespace UnruhTime.App.Views;
+
+public sealed record TaskDialogResult(string Name, TimeSpan? Planned, string? Description, TaskState State, bool StartNow);
+
+/// <summary>Creates (task = null) or edits a task.</summary>
+public partial class TaskDialog : Window
+{
+    private TaskDialogResult? _result;
+
+    private TaskDialog(string title, TaskItem? task)
+    {
+        InitializeComponent();
+        Title = title;
+        StateBox.ItemsSource = Enum.GetValues<TaskState>();
+
+        if (task is null)
+        {
+            StatePanel.Visibility = Visibility.Collapsed;
+            StateBox.SelectedItem = TaskState.Open;
+            StartNowBox.IsChecked = true;
+        }
+        else
+        {
+            NameBox.Text = task.Name;
+            PlannedBox.Text = task.Planned is { } p ? Duration.FormatShort(p) : string.Empty;
+            DescriptionBox.Text = task.Description ?? string.Empty;
+            StateBox.SelectedItem = task.State;
+            StartNowBox.Visibility = Visibility.Collapsed;
+        }
+
+        Loaded += (_, _) =>
+        {
+            NameBox.Focus();
+            NameBox.SelectAll();
+        };
+    }
+
+    public static TaskDialogResult? Show(Window? owner, string title, TaskItem? task)
+    {
+        var dialog = new TaskDialog(title, task) { Owner = owner };
+        return dialog.ShowDialog() == true ? dialog._result : null;
+    }
+
+    private void Ok_Click(object sender, RoutedEventArgs e)
+    {
+        var name = NameBox.Text.Trim();
+        if (name.Length == 0)
+        {
+            ShowError("Please enter a name.");
+            NameBox.Focus();
+            return;
+        }
+
+        TimeSpan? planned = null;
+        if (!string.IsNullOrWhiteSpace(PlannedBox.Text))
+        {
+            if (!Duration.TryParse(PlannedBox.Text, out var value))
+            {
+                ShowError($"'{PlannedBox.Text.Trim()}' is not a valid duration. Use e.g. 2h30m, 90m, 1:30 or 1.5.");
+                PlannedBox.Focus();
+                PlannedBox.SelectAll();
+                return;
+            }
+
+            planned = value;
+        }
+
+        var description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim();
+        _result = new TaskDialogResult(name, planned, description, (TaskState)StateBox.SelectedItem, StartNowBox.IsChecked == true);
+        DialogResult = true;
+    }
+
+    private void ShowError(string message)
+    {
+        ErrorText.Text = message;
+        ErrorText.Visibility = Visibility.Visible;
+    }
+}

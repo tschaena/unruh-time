@@ -8,9 +8,9 @@ See [SPEC.md](SPEC.md) for the full specification and milestones.
 ## Status
 
 - [x] M1 — Core, SQLite database, command line (`unruh`)
-- [ ] M2 — Main window
+- [x] M2 — Main window
 - [ ] M3 — Mini window, tray, task picker (`Ctrl+Alt+G`)
-- [ ] M4 — Day view, split / reassign entries, move / merge tasks
+- [ ] M4 — Time slices view, split / reassign slices, move / merge tasks
 - [ ] M5 — Absence detection
 - [ ] M6 — Report view, settings, single-file build
 
@@ -22,6 +22,17 @@ Requires the .NET 10 SDK.
 dotnet build
 dotnet test
 ```
+
+## Desktop app
+
+```powershell
+dotnet run --project src/UnruhTime.App
+```
+
+Main window: double-click or `Enter` starts/stops a task, `Ctrl+N` new task,
+`F2` edit, `Del` delete, `Ctrl+F` search. The app refreshes every few seconds,
+so changes made with the CLI show up automatically. Only one instance runs;
+starting it again brings the window to the front. `--db <path>` works here too.
 
 ## Command line
 
@@ -42,7 +53,7 @@ unruh status
 # evaluate
 unruh report
 unruh export --format csv -o tasks.csv
-unruh export --entries --format json
+unruh export --slices --format json
 ```
 
 Run `unruh --help` or `unruh <command> --help` for all options. The database

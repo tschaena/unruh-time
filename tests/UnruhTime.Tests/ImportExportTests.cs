@@ -102,7 +102,7 @@ public class ImportExportTests : IDisposable
     }
 
     [Fact]
-    public void ExportEntriesAsJson()
+    public void ExportSlicesAsJson()
     {
         var phase = _t.App.Phases.GetDefault();
         var a = _t.App.Tasks.Add(phase.Id, "A");
@@ -110,7 +110,7 @@ public class ImportExportTests : IDisposable
         _t.Clock.Advance(TimeSpan.FromMinutes(90));
         _t.App.Tracking.Stop();
 
-        var json = _t.App.Export.Entries(phase.Id, ExportFormat.Json);
+        var json = _t.App.Export.Slices(phase.Id, ExportFormat.Json);
 
         Assert.Contains("\"task\": \"A\"", json);
         Assert.Contains("\"start\": \"2027-01-04T08:00:00+00:00\"", json);

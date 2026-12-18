@@ -6,13 +6,13 @@ namespace UnruhTime.Core.Services;
 
 public enum ExportFormat { Csv, Json }
 
-/// <summary>Exports tasks (with planned/actual) or time entries of a phase as CSV or JSON (SPEC.md, 4.2).</summary>
+/// <summary>Exports tasks (with planned/actual) or time slices of a phase as CSV or JSON (SPEC.md, 4.2).</summary>
 public sealed class ExportService(ReportService reports, TrackingService tracking, TaskService tasks, TimeProvider clock)
 {
     private static readonly string[] TaskFields =
         ["phase", "name", "description", "planned_hours", "actual_hours", "difference_hours", "status"];
 
-    private static readonly string[] EntryFields =
+    private static readonly string[] SliceFields =
         ["phase", "task", "start", "end", "duration_hours", "note"];
 
     private static readonly JsonSerializerOptions Json = new()
@@ -37,12 +37,12 @@ public sealed class ExportService(ReportService reports, TrackingService trackin
         return Render(TaskFields, rows, format, numericFields: ["planned_hours", "actual_hours", "difference_hours"]);
     }
 
-    public string Entries(long phaseId, ExportFormat format)
+    public string Slices(long phaseId, ExportFormat format)
     {
         var now = clock.GetUtcNow();
         var report = reports.ForPhase(phaseId);
         var names = tasks.List(phaseId, includeArchived: true).ToDictionary(t => t.Id, t => t.Name);
-        var rows = tracking.EntriesOfPhase(phaseId).Select(e => new string?[]
+        var rows = tracking.SlicesOfPhase(phaseId).Select(e => new string?[]
         {
             report.Phase.Name,
             names[e.TaskId],
@@ -51,7 +51,7 @@ public sealed class ExportService(ReportService reports, TrackingService trackin
             Duration.FormatHours(e.DurationAt(now)),
             e.Note,
         }).ToList();
-        return Render(EntryFields, rows, format, numericFields: ["duration_hours"]);
+        return Render(SliceFields, rows, format, numericFields: ["duration_hours"]);
     }
 
     private string Local(DateTimeOffset value)

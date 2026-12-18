@@ -7,7 +7,7 @@ internal static class Mapping
 {
     public const string PhaseColumns = "id, name, is_default, status";
     public const string TaskColumns = "id, phase_id, name, description, planned_minutes, status, sort_order";
-    public const string EntryColumns = "id, task_id, start_utc, end_utc, note";
+    public const string SliceColumns = "id, task_id, start_utc, end_utc, note";
 
     public static Phase Phase(SqliteDataReader r) => new(
         r.GetInt64(0),
@@ -24,7 +24,7 @@ internal static class Mapping
         EnumText.ToTaskState(r.GetString(5)),
         r.GetInt32(6));
 
-    public static TimeEntry Entry(SqliteDataReader r) => new(
+    public static TimeSlice Slice(SqliteDataReader r) => new(
         r.GetInt64(0),
         r.GetInt64(1),
         DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(2)),

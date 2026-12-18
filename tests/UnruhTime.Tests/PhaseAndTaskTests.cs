@@ -57,7 +57,7 @@ public class PhaseAndTaskTests : IDisposable
     }
 
     [Fact]
-    public void MergeMovesEntriesAndAddsPlannedTime()
+    public void MergeMovesSlicesAndAddsPlannedTime()
     {
         var phase = _t.App.Phases.GetDefault();
         var a = _t.App.Tasks.Add(phase.Id, "A", TimeSpan.FromHours(1));
@@ -76,7 +76,7 @@ public class PhaseAndTaskTests : IDisposable
     }
 
     [Fact]
-    public void MoveToPhaseKeepsEntries()
+    public void MoveToPhaseKeepsSlices()
     {
         var source = _t.App.Phases.GetDefault();
         var target = _t.App.Phases.Create("Next");

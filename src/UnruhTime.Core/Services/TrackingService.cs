@@ -3,23 +3,23 @@ using static UnruhTime.Core.Services.Mapping;
 
 namespace UnruhTime.Core.Services;
 
-/// <summary>The running entry together with its task and phase.</summary>
-public sealed record RunningEntry(TimeEntry Entry, TaskItem Task, Phase Phase);
+/// <summary>The running slice together with its task and phase.</summary>
+public sealed record RunningSlice(TimeSlice Slice, TaskItem Task, Phase Phase);
 
-/// <summary>Starting, stopping and switching the timer. At most one entry runs at a time.</summary>
+/// <summary>Starting, stopping and switching the timer. At most one slice runs at a time.</summary>
 public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
 {
-    public RunningEntry? GetRunning()
+    public RunningSlice? GetRunning()
     {
         using var s = db.Session();
         return GetRunning(s);
     }
 
     /// <summary>
-    /// Starts tracking a task, at <paramref name="at"/> (retroactive switch) or now. A running entry
+    /// Starts tracking a task, at <paramref name="at"/> (retroactive switch) or now. A running slice
     /// of another task is cut at the same instant. Starting a done task reopens it.
     /// </summary>
-    public TimeEntry Start(long taskId, DateTimeOffset? at = null)
+    public TimeSlice Start(long taskId, DateTimeOffset? at = null)
     {
         var now = clock.Now();
         var start = at is { } a ? Truncate(a) : now;
@@ -30,7 +30,7 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
 
         using var s = db.Session();
         var task = TaskService.Get(s, taskId);
-        var running = GetRunningEntry(s);
+        var running = GetRunningSlice(s);
 
         if (running is not null && running.TaskId == taskId)
         {
@@ -60,11 +60,11 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
             "INSERT INTO time_entry (task_id, start_utc, end_utc, note) VALUES (@task, @start, NULL, NULL)",
             ("@task", taskId), ("@start", ToUnix(start)));
         s.Commit();
-        return new TimeEntry(id, taskId, start, null, null);
+        return new TimeSlice(id, taskId, start, null, null);
     }
 
-    /// <summary>Stops the running entry at <paramref name="at"/> or now. Returns the stopped entry, or null if nothing was running.</summary>
-    public TimeEntry? Stop(DateTimeOffset? at = null)
+    /// <summary>Stops the running slice at <paramref name="at"/> or now. Returns the stopped slice, or null if nothing was running.</summary>
+    public TimeSlice? Stop(DateTimeOffset? at = null)
     {
         var now = clock.Now();
         var end = at is { } a ? Truncate(a) : now;
@@ -74,7 +74,7 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         }
 
         using var s = db.Session();
-        var running = GetRunningEntry(s);
+        var running = GetRunningSlice(s);
         if (running is null)
         {
             return null;
@@ -85,41 +85,41 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         return running with { End = end };
     }
 
-    public IReadOnlyList<TimeEntry> EntriesOfPhase(long phaseId)
+    public IReadOnlyList<TimeSlice> SlicesOfPhase(long phaseId)
     {
         using var s = db.Session();
         return s.Query(
             $"""
-            SELECT {string.Join(", ", EntryColumns.Split(", ").Select(c => "e." + c))}
+            SELECT {string.Join(", ", SliceColumns.Split(", ").Select(c => "e." + c))}
             FROM time_entry e JOIN task t ON t.id = e.task_id
             WHERE t.phase_id = @phase
             ORDER BY e.start_utc
             """,
-            Mapping.Entry,
+            Mapping.Slice,
             ("@phase", phaseId));
     }
 
-    internal static TimeEntry? GetRunningEntry(DbSession s)
-        => s.QuerySingle($"SELECT {EntryColumns} FROM time_entry WHERE end_utc IS NULL", Mapping.Entry);
+    internal static TimeSlice? GetRunningSlice(DbSession s)
+        => s.QuerySingle($"SELECT {SliceColumns} FROM time_entry WHERE end_utc IS NULL", Mapping.Slice);
 
-    internal static RunningEntry? GetRunning(DbSession s)
+    internal static RunningSlice? GetRunning(DbSession s)
     {
-        if (GetRunningEntry(s) is not { } entry)
+        if (GetRunningSlice(s) is not { } slice)
         {
             return null;
         }
 
-        var task = TaskService.Get(s, entry.TaskId);
-        return new RunningEntry(entry, task, PhaseService.Get(s, task.PhaseId));
+        var task = TaskService.Get(s, slice.TaskId);
+        return new RunningSlice(slice, task, PhaseService.Get(s, task.PhaseId));
     }
 
-    /// <summary>Ends the running entry at <paramref name="end"/>; an entry that would have zero length is deleted.</summary>
-    private static void CutRunning(DbSession s, TimeEntry running, DateTimeOffset end)
+    /// <summary>Ends the running slice at <paramref name="end"/>; an slice that would have zero length is deleted.</summary>
+    private static void CutRunning(DbSession s, TimeSlice running, DateTimeOffset end)
     {
         if (end < running.Start)
         {
             throw new UnruhException(
-                $"The time must not be before the running entry started ({running.Start.ToLocalTime():yyyy-MM-dd HH:mm}).");
+                $"The time must not be before the running slice started ({running.Start.ToLocalTime():yyyy-MM-dd HH:mm}).");
         }
 
         if (end == running.Start)
@@ -132,18 +132,18 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         }
     }
 
-    /// <summary>Rejects a period [start, end) (end null = open) that overlaps an existing entry.</summary>
+    /// <summary>Rejects a period [start, end) (end null = open) that overlaps an existing slice.</summary>
     internal static void EnsureNoOverlap(DbSession s, DateTimeOffset start, DateTimeOffset? end, long? excludeId)
     {
         var conflict = s.QuerySingle(
             $"""
-            SELECT {EntryColumns} FROM time_entry
+            SELECT {SliceColumns} FROM time_entry
             WHERE id <> @exclude
               AND start_utc < @end
               AND COALESCE(end_utc, 9223372036854775807) > @start
             ORDER BY start_utc LIMIT 1
             """,
-            Mapping.Entry,
+            Mapping.Slice,
             ("@exclude", excludeId ?? -1),
             ("@start", ToUnix(start)),
             ("@end", end is { } e ? ToUnix(e) : long.MaxValue));
@@ -153,7 +153,7 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
             var task = TaskService.Get(s, conflict.TaskId);
             var until = conflict.End is { } ce ? ce.ToLocalTime().ToString("HH:mm") : "now";
             throw new UnruhException(
-                $"The time overlaps an entry of '{task.Name}' ({conflict.Start.ToLocalTime():yyyy-MM-dd HH:mm}–{until}).");
+                $"The time overlaps an slice of '{task.Name}' ({conflict.Start.ToLocalTime():yyyy-MM-dd HH:mm}–{until}).");
         }
     }
 }

@@ -42,13 +42,15 @@ Status: **draft v1**, for review before implementation.
 - Fields: `name`, `description` (optional), `planned` (duration, optional),
   `status` (`open` / `done` / `archived`), sort order.
 - Task names are unique within a phase.
-- Actual time = sum of its time entries.
+- Actual time = sum of its time slices.
 
-### Time entry
+### Time slice
+- A block of tracked time (as in Grindstone): one start/stop of a task.
+  A task accumulates many slices; its actual time is their sum.
 - Belongs to one task. Fields: `start`, `end` (null = running), `note` (optional).
-- **At most one entry is running** at any time. Starting a task stops the
+- **At most one slice is running** at any time. Starting a task stops the
   running one at the same instant.
-- Entries never overlap (enforced on edit; an overlapping edit is rejected
+- Slices never overlap (enforced on edit; an overlapping edit is rejected
   with a clear message).
 - Times are stored in UTC, displayed in local time.
 
@@ -61,14 +63,14 @@ Status: **draft v1**, for review before implementation.
 - Task list: name, planned, actual, difference, progress bar
   (turns a warning colour above 100 %), status.
 - Running task is highlighted; elapsed time updates live.
-- Start/stop by double-click or button; context menu for task actions (3.4).
+- Start/stop by double-click or button; context menu for task actions (3.5).
 - Filter: show / hide done tasks. Search box.
-- **Day view / timeline**: list of time entries for a chosen day, with
-  task, start, end, duration — the place to correct and split entries.
+- **Day view / timeline**: list of time slices for a chosen day, with
+  task, start, end, duration — the place to correct and split slices.
 
 ### 3.2 Mini window
 - Small, borderless, **always on top**, draggable; position is remembered.
-- Shows: running task name, elapsed time for the current entry, today's
+- Shows: running task name, elapsed time for the current slice, today's
   total for that task.
 - Buttons: stop/start and switch / new task
   (opens the task picker, 3.3).
@@ -79,33 +81,43 @@ Status: **draft v1**, for review before implementation.
   small input box, centred on screen, focused.
 - Typing filters the open tasks of active phases (default phase first,
   fuzzy match on name). `↑`/`↓` select, `Enter` starts the selected task.
-- If the typed text matches no task exactly, the list shows an entry
+- If the typed text matches no task exactly, the list shows an item
   **"Create 'xyz'"**; `Enter` on it creates the task in the default phase
   **and starts it**. `Shift+Enter` = create without starting.
 - Optional suffixes in the input:
   - `~2h30m` estimate for a new task (also `~1.5h`, `~90m`).
-  - `@10:30` **switch retroactively**: the running entry is cut at 10:30 and
+  - `@10:30` **switch retroactively**: the running slice is cut at 10:30 and
     the chosen/new task starts at 10:30. This is the fast path for
     "I forgot to switch".
 - `Esc` closes the box without changes.
 - The same picker is used by the mini window ("switch") and the tray menu.
 
-### 3.4 Editing, splitting, moving, merging
+### 3.4 Time slices view
+- **Per task**: a panel (or dialog) listing all slices of the selected task:
+  date, start, end, duration, note. Opened from the task list
+  (double-click on the actual time, context menu "Time slices…").
+- **Per day**: the day view (3.1) lists the slices of one day across all
+  tasks, with a gap indicator between slices.
+- In both views: add, edit (start / end / note), delete, split and reassign
+  slices (3.5); multi-select for reassigning several at once.
+- Notes on slices are shown in exports.
+
+### 3.5 Editing, splitting, moving, merging
 - **Edit task**: rename, change planned time, description, status.
-- **Edit time entry**: change start / end / note, delete.
-- **Split time entry** (the "forgot to switch" fix):
-  pick an entry, choose a split time → the part after (or before) that time is
+- **Edit time slice**: change start / end / note, delete.
+- **Split time slice** (the "forgot to switch" fix):
+  pick a slice, choose a split time → the part after (or before) that time is
   assigned to another task (existing or newly created). Splitting at several
   points is possible by repeating.
-- **Reassign time entry**: move one or more entries to another task.
-- **Add manual entry**: add a time entry for a task with start/end
+- **Reassign time slice**: move one or more slices to another task.
+- **Add manual slice**: add a time slice for a task with start/end
   (rejected if it overlaps).
-- **Move task**: to another phase (with all its entries).
-- **Merge tasks**: merge task A into task B → A's entries move to B,
+- **Move task**: to another phase (with all its slices).
+- **Merge tasks**: merge task A into task B → A's slices move to B,
   planned times are added, A is deleted.
-- **Delete task**: only with confirmation; deletes its entries.
+- **Delete task**: only with confirmation; deletes its slices.
 
-### 3.5 Absence detection
+### 3.6 Absence detection
 - Uses Windows idle time (no keyboard/mouse input) plus lock / sleep / resume
   events.
 - Threshold configurable (default **5 minutes**). Only active while a task
@@ -113,26 +125,26 @@ Status: **draft v1**, for review before implementation.
 - When the user returns, a dialog shows: "You were away from 10:12 to 10:47
   (35 min)" with the options:
   1. **Keep** — the time counts for the running task.
-  2. **Discard** — the running entry is cut at the start of the absence;
+  2. **Discard** — the running slice is cut at the start of the absence;
      tracking resumes now (checkbox "resume tracking", default on).
-  3. **Assign to another task** — the away period becomes an entry of a
+  3. **Assign to another task** — the away period becomes a slice of a
      chosen / new task (e.g. "Meeting"); tracking of the original task
      resumes now.
 - If the user doesn't answer, the timer keeps running unchanged; the dialog
   stays until answered.
 - Sleep / shutdown: on resume the same dialog appears for the sleep period.
-  If the app was closed while a timer was running, the entry is stopped at
+  If the app was closed while a timer was running, the slice is stopped at
   the last recorded heartbeat (written every minute) and the user is informed
   on next start.
 
-### 3.6 Report
+### 3.7 Report
 - Per phase: table with task, planned, actual, difference (h and %),
   status; totals row.
 - Unplanned tasks (no estimate) are listed with actual only.
 - Durations shown as `h:mm` and decimal hours (setting).
 - Export from the report view to CSV / JSON (same format as the CLI).
 
-### 3.7 Tray icon and settings
+### 3.8 Tray icon and settings
 - Tray icon shows running/stopped state; tooltip = running task and time.
 - Menu: show main window, show/hide mini window, stop, task picker, exit.
 - Closing the main window minimises to tray (setting).
@@ -155,7 +167,7 @@ unruh phase reopen <name>
 unruh phase rename <old> <new>
 
 unruh import <file.json|file.csv> [--phase <name>] [--dry-run]
-unruh export [--phase <name>] [--format json|csv] [--entries] [-o <file>]
+unruh export [--phase <name>] [--format json|csv] [--slices] [-o <file>]
 unruh report [--phase <name>] [--format table|json|csv]
 
 unruh task list [--phase <name>]
@@ -206,7 +218,7 @@ Settings page,2.5,
 ### 4.2 Export formats
 - `export` (tasks): `phase, name, description, planned_hours, actual_hours,
   difference_hours, status`.
-- `export --entries`: one row per time entry: `phase, task, start, end,
+- `export --slices` (alias `--entries`): one row per time slice: `phase, task, start, end,
   duration_hours, note` (ISO 8601 local time with offset).
 - JSON uses the same field names.
 
@@ -219,7 +231,7 @@ Settings page,2.5,
   System.CommandLine.
 - **Solution layout**
   ```
-  src/UnruhTime.Core    domain, persistence, import/export, report, time-entry ops
+  src/UnruhTime.Core    domain, persistence, import/export, report, time-slice ops
   src/UnruhTime.App     WPF app (main window, mini window, tray, hotkeys, idle)
   src/UnruhTime.Cli     console app, executable name "unruh"
   tests/UnruhTime.Tests unit tests for Core
@@ -230,7 +242,7 @@ Settings page,2.5,
   refreshes when the DB changes (file watcher / polling).
 - **Single instance** GUI (second start brings the existing window forward).
 - **Build**: `dotnet publish` self-contained, single-file, win-x64 →
-  `Unruh Time.exe` and `unruh.exe`. Installer (optional, later).
+  `UnruhTime.exe` (window title "Unruh Time") and `unruh.exe`. Installer (optional, later).
 
 ### 5.1 Schema (draft)
 
@@ -239,7 +251,7 @@ phase       (id, name UNIQUE NOCASE, is_default, status, created_utc)
 task        (id, phase_id → phase, name NOCASE, description, planned_minutes NULL,
              status, sort_order, created_utc;  UNIQUE(phase_id, name))
 time_entry  (id, task_id → task, start_utc, end_utc NULL, note)
-            times in Unix seconds; partial unique index = max. one running entry
+            times in Unix seconds; partial unique index = max. one running slice
 setting     (key, value)
 ```
 
@@ -252,9 +264,9 @@ setting     (key, value)
 | M1 | Core, DB, CLI (phases, import/export, report, start/stop) + tests | Import a JSON, start/stop via CLI, report shows numbers |
 | M2 | Main window: phase selector, task list, live timer, edit task | Tracking works from the GUI |
 | M3 | Mini window, tray, task picker (`Ctrl+Alt+G`), retroactive switch | Daily use possible without the main window |
-| M4 | Day view, edit/split/reassign entries, move/merge tasks | "Forgot to switch" can be fixed in < 30 s |
+| M4 | Time slices view (per task and per day), edit/split/reassign slices, move/merge tasks | "Forgot to switch" can be fixed in < 30 s |
 | M5 | Absence detection, sleep/crash handling | Away time is asked for |
-| M6 | Report view, settings, single-file build | `Unruh Time.exe` runs on a clean machine |
+| M6 | Report view, settings, single-file build | `UnruhTime.exe` runs on a clean machine |
 
 ---
 

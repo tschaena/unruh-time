@@ -15,7 +15,7 @@ public sealed record TaskItem(
     TaskState State,
     int SortOrder);
 
-public sealed record TimeEntry(long Id, long TaskId, DateTimeOffset Start, DateTimeOffset? End, string? Note)
+public sealed record TimeSlice(long Id, long TaskId, DateTimeOffset Start, DateTimeOffset? End, string? Note)
 {
     public bool IsRunning => End is null;
 

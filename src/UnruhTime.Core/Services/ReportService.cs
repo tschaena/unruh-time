@@ -27,7 +27,7 @@ public sealed record PhaseReport(Phase Phase, IReadOnlyList<ReportRow> Rows, Dat
 
 public sealed class ReportService(UnruhDatabase db, TimeProvider clock)
 {
-    /// <summary>Planned vs. actual per task of the phase, archived tasks included. A running entry counts up to now.</summary>
+    /// <summary>Planned vs. actual per task of the phase, archived tasks included. A running slice counts up to now.</summary>
     public PhaseReport ForPhase(long phaseId)
     {
         var now = clock.Now();

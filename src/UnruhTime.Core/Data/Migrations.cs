@@ -40,7 +40,7 @@ internal static class Migrations
         );
         CREATE INDEX ix_entry_task  ON time_entry(task_id);
         CREATE INDEX ix_entry_start ON time_entry(start_utc);
-        -- at most one running entry
+        -- at most one running slice
         CREATE UNIQUE INDEX ix_entry_running ON time_entry((end_utc IS NULL)) WHERE end_utc IS NULL;
 
         CREATE TABLE setting (

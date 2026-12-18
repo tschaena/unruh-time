@@ -74,7 +74,7 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
         return Get(taskId);
     }
 
-    /// <summary>Moves all entries of <paramref name="sourceId"/> to <paramref name="targetId"/>, adds the planned times and deletes the source.</summary>
+    /// <summary>Moves all slices of <paramref name="sourceId"/> to <paramref name="targetId"/>, adds the planned times and deletes the source.</summary>
     public TaskItem Merge(long sourceId, long targetId)
     {
         if (sourceId == targetId)
