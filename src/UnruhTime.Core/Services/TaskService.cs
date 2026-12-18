@@ -3,6 +3,9 @@ using static UnruhTime.Core.Services.Mapping;
 
 namespace UnruhTime.Core.Services;
 
+/// <summary>A task offered by the task picker, with its phase and when it was last tracked.</summary>
+public sealed record PickerTask(TaskItem Task, Phase Phase, DateTimeOffset? LastUsed);
+
 public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
 {
     public IReadOnlyList<TaskItem> List(long phaseId, bool includeArchived = false)
@@ -15,6 +18,30 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
     {
         using var s = db.Session();
         return Get(s, id);
+    }
+
+    /// <summary>
+    /// Open tasks of all active phases for the task picker: default phase first, then the most
+    /// recently tracked tasks.
+    /// </summary>
+    public IReadOnlyList<PickerTask> ListForPicker()
+    {
+        using var s = db.Session();
+        var phases = s.Query($"SELECT {PhaseColumns} FROM phase WHERE status = 'active'", Mapping.Phase).ToDictionary(p => p.Id);
+        return s.Query(
+                $"""
+                SELECT {string.Join(", ", TaskColumns.Split(", ").Select(c => "t." + c))},
+                       (SELECT MAX(e.start_utc) FROM time_entry e WHERE e.task_id = t.id) AS last_used
+                FROM task t JOIN phase p ON p.id = t.phase_id
+                WHERE p.status = 'active' AND t.status = 'open'
+                ORDER BY p.is_default DESC, last_used IS NULL, last_used DESC, t.sort_order, t.id
+                """,
+                r => (Task: Mapping.Task(r), LastUsed: r.IsDBNull(7) ? (long?)null : r.GetInt64(7)))
+            .Select(x => new PickerTask(
+                x.Task,
+                phases[x.Task.PhaseId],
+                x.LastUsed is { } lu ? DateTimeOffset.FromUnixTimeSeconds(lu) : null))
+            .ToList();
     }
 
     /// <summary>

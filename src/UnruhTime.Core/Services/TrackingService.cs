@@ -99,6 +99,43 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
             ("@phase", phaseId));
     }
 
+    /// <summary>The most recently started slice (running or not) with its task and phase, or null if nothing was ever tracked.</summary>
+    public RunningSlice? GetLast()
+    {
+        using var s = db.Session();
+        if (s.QuerySingle($"SELECT {SliceColumns} FROM time_entry ORDER BY start_utc DESC LIMIT 1", Mapping.Slice) is not { } slice)
+        {
+            return null;
+        }
+
+        var task = TaskService.Get(s, slice.TaskId);
+        return new RunningSlice(slice, task, PhaseService.Get(s, task.PhaseId));
+    }
+
+    /// <summary>Time tracked for a task within [from, to); slices are clipped to the range, a running slice counts up to now.</summary>
+    public TimeSpan TotalForTask(long taskId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var now = clock.Now();
+        using var s = db.Session();
+        var seconds = s.Scalar(
+            """
+            SELECT COALESCE(SUM(MIN(COALESCE(end_utc, @now), @to) - MAX(start_utc, @from)), 0)
+            FROM time_entry
+            WHERE task_id = @task AND start_utc < @to AND COALESCE(end_utc, @now) > @from
+            """,
+            ("@task", taskId), ("@from", ToUnix(from)), ("@to", ToUnix(to)), ("@now", ToUnix(now)));
+        return TimeSpan.FromSeconds(Math.Max(0, Convert.ToInt64(seconds)));
+    }
+
+    /// <summary>Time tracked for a task today (local day of the clock's time zone).</summary>
+    public TimeSpan TodayForTask(long taskId)
+    {
+        var localNow = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), clock.LocalTimeZone);
+        var start = new DateTimeOffset(localNow.Date, clock.LocalTimeZone.GetUtcOffset(localNow.Date));
+        var end = new DateTimeOffset(localNow.Date.AddDays(1), clock.LocalTimeZone.GetUtcOffset(localNow.Date.AddDays(1)));
+        return TotalForTask(taskId, start, end);
+    }
+
     internal static TimeSlice? GetRunningSlice(DbSession s)
         => s.QuerySingle($"SELECT {SliceColumns} FROM time_entry WHERE end_utc IS NULL", Mapping.Slice);
 
@@ -113,7 +150,7 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         return new RunningSlice(slice, task, PhaseService.Get(s, task.PhaseId));
     }
 
-    /// <summary>Ends the running slice at <paramref name="end"/>; an slice that would have zero length is deleted.</summary>
+    /// <summary>Ends the running slice at <paramref name="end"/>; a slice that would have zero length is deleted.</summary>
     private static void CutRunning(DbSession s, TimeSlice running, DateTimeOffset end)
     {
         if (end < running.Start)
@@ -153,7 +190,7 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
             var task = TaskService.Get(s, conflict.TaskId);
             var until = conflict.End is { } ce ? ce.ToLocalTime().ToString("HH:mm") : "now";
             throw new UnruhException(
-                $"The time overlaps an slice of '{task.Name}' ({conflict.Start.ToLocalTime():yyyy-MM-dd HH:mm}–{until}).");
+                $"The time overlaps a slice of '{task.Name}' ({conflict.Start.ToLocalTime():yyyy-MM-dd HH:mm}–{until}).");
         }
     }
 }

@@ -9,7 +9,7 @@ See [SPEC.md](SPEC.md) for the full specification and milestones.
 
 - [x] M1 — Core, SQLite database, command line (`unruh`)
 - [x] M2 — Main window
-- [ ] M3 — Mini window, tray, task picker (`Ctrl+Alt+G`)
+- [x] M3 — Mini window, tray, task picker (`Ctrl+Alt+G`)
 - [ ] M4 — Time slices view, split / reassign slices, move / merge tasks
 - [ ] M5 — Absence detection
 - [ ] M6 — Report view, settings, single-file build
@@ -33,6 +33,18 @@ Main window: double-click or `Enter` starts/stops a task, `Ctrl+N` new task,
 `F2` edit, `Del` delete, `Ctrl+F` search. The app refreshes every few seconds,
 so changes made with the CLI show up automatically. Only one instance runs;
 starting it again brings the window to the front. `--db <path>` works here too.
+
+Closing the main window keeps Unruh Time running in the tray (exit from the
+tray menu). `Ctrl+Alt+G` opens the task picker from anywhere: type to find a
+task and press `Enter`, or type a new name to create and start it.
+`~2h` sets an estimate, `@10:30` or `@-15m` switches retroactively.
+
+If `Ctrl+Alt+G` is taken by another program (Google Drive uses it), pick
+another one via tray menu → "Change hotkey…" or:
+
+```powershell
+unruh config set hotkey.picker "Ctrl+Alt+T"
+```
 
 ## Command line
 

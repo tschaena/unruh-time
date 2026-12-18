@@ -1,8 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
 using UnruhTime.Core;
-using UnruhTime.App.ViewModels;
-using UnruhTime.App.Views;
+using UnruhTime.App.Shell;
 
 namespace UnruhTime.App;
 
@@ -13,6 +12,7 @@ public partial class App : Application
 
     private Mutex? _instanceMutex;
     private EventWaitHandle? _activateEvent;
+    private AppShell? _shell;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -47,13 +47,14 @@ public partial class App : Application
             return;
         }
 
-        var window = new MainWindow { DataContext = new MainViewModel(core) };
-        MainWindow = window;
-        window.Show();
+        _shell = new AppShell(core);
+        MainWindow = _shell.MainWindow;
+        _shell.Start(showMain: !e.Args.Contains("--minimized"));
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _shell?.Dispose();
         _activateEvent?.Dispose();
         _instanceMutex?.Dispose();
         base.OnExit(e);
@@ -72,21 +73,7 @@ public partial class App : Application
         {
             while (handle.WaitOne())
             {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (MainWindow is not { } w)
-                    {
-                        return;
-                    }
-
-                    w.Show();
-                    if (w.WindowState == WindowState.Minimized)
-                    {
-                        w.WindowState = WindowState.Normal;
-                    }
-
-                    w.Activate();
-                });
+                Dispatcher.BeginInvoke(() => _shell?.ShowMainWindow());
             }
         })
         {

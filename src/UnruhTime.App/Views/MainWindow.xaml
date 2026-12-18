@@ -36,6 +36,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Ellipse Width="12" Height="12" VerticalAlignment="Center" Margin="0,0,12,0">
                     <Ellipse.Style>
@@ -54,6 +55,10 @@
                 <TextBlock Grid.Column="2" Text="{Binding RunningElapsed}" FontSize="18" Margin="16,0"
                            FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center" />
                 <Button Grid.Column="3" Content="Stop" MinWidth="80" Command="{Binding StopCommand}" />
+                <Button Grid.Column="4" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding ToggleMiniCommand}"
+                        ToolTip="Show / hide the mini window">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE8A7;" />
+                </Button>
             </Grid>
         </Border>
 

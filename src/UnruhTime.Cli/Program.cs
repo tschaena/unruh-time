@@ -29,6 +29,7 @@ public static class Program
             StartCommand(),
             StopCommand(),
             StatusCommand(),
+            ConfigCommand(),
         };
         return root.Parse(args).Invoke();
     }
@@ -285,13 +286,73 @@ public static class Program
         return cmd;
     }
 
+    // ---- config --------------------------------------------------------------------------
+
+    /// <summary>Known settings: key, description, default, validation/normalisation.</summary>
+    private static readonly (string Key, string Description, string Default, Func<string, string> Normalize)[] KnownSettings =
+    [
+        (SettingKeys.PickerHotkey, "Global hotkey for the task picker", Hotkey.Default.ToString(), v => Hotkey.Parse(v).ToString()),
+    ];
+
+    private static Command ConfigCommand()
+    {
+        var cmd = new Command("config", "Show or change settings (the desktop app picks up changes within a few seconds).");
+
+        var list = new Command("list", "List all settings.");
+        list.SetAction(Run((app, _) =>
+        {
+            Table.Print(
+                ["Key", "Value", "Default", "Description"],
+                KnownSettings.Select(k => new[] { k.Key, app.Settings.Get(k.Key) ?? k.Default, k.Default, k.Description }));
+        }));
+
+        var getKey = new Argument<string>("key") { Description = "Setting name, e.g. hotkey.picker." };
+        var get = new Command("get", "Show one setting.") { getKey };
+        get.SetAction(Run((app, r) =>
+        {
+            var known = FindSetting(r.GetRequiredValue(getKey));
+            Console.WriteLine(app.Settings.Get(known.Key) ?? known.Default);
+        }));
+
+        var setKey = new Argument<string>("key") { Description = "Setting name, e.g. hotkey.picker." };
+        var setValue = new Argument<string>("value") { Description = "New value, e.g. Ctrl+Alt+T." };
+        var set = new Command("set", "Change a setting.") { setKey, setValue };
+        set.SetAction(Run((app, r) =>
+        {
+            var known = FindSetting(r.GetRequiredValue(setKey));
+            var value = known.Normalize(r.GetRequiredValue(setValue));
+            app.Settings.Set(known.Key, value);
+            Console.WriteLine($"{known.Key} = {value}");
+        }));
+
+        var unsetKey = new Argument<string>("key") { Description = "Setting name." };
+        var unset = new Command("unset", "Reset a setting to its default.") { unsetKey };
+        unset.SetAction(Run((app, r) =>
+        {
+            var known = FindSetting(r.GetRequiredValue(unsetKey));
+            app.Settings.Set(known.Key, null);
+            Console.WriteLine($"{known.Key} = {known.Default} (default)");
+        }));
+
+        cmd.Add(list);
+        cmd.Add(get);
+        cmd.Add(set);
+        cmd.Add(unset);
+        return cmd;
+    }
+
+    private static (string Key, string Description, string Default, Func<string, string> Normalize) FindSetting(string key)
+        => KnownSettings.FirstOrDefault(k => string.Equals(k.Key, key.Trim(), StringComparison.OrdinalIgnoreCase)) is { Key: not null } found
+            ? found
+            : throw new UnruhException($"Unknown setting '{key}'. Known: {string.Join(", ", KnownSettings.Select(k => k.Key))}.");
+
     // ---- start / stop / status -----------------------------------------------------------
 
     private static Command StartCommand()
     {
         var taskArg = new Argument<string>("task") { Description = "Task name (or a unique part of it)." };
         var phaseOpt = PhaseOption();
-        var atOpt = AtOption("Start time for a retroactive switch, e.g. 10:30 (the running slice is cut there).");
+        var atOpt = AtOption("Start time for a retroactive switch, e.g. 10:30 or -15m (the running slice is cut there).");
         var createOpt = new Option<bool>("--create", "-c") { Description = "Create the task if it does not exist." };
         var cmd = new Command("start", "Start tracking a task (stops the running one).") { taskArg, phaseOpt, atOpt, createOpt };
         cmd.SetAction(Run((app, r) =>
@@ -394,28 +455,11 @@ public static class Program
         }
     };
 
-    /// <summary>"10:30" (today, local time) or "2027-01-05 10:30".</summary>
+    /// <summary>"10:30" (today, local time), "2027-01-05 10:30" or "-15m".</summary>
     private static DateTimeOffset? ParseAt(UnruhApp app, string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return null;
-        }
-
-        var tz = app.Clock.LocalTimeZone;
-        var today = TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), tz).Date;
-        DateTime local;
-        if (TimeOnly.TryParseExact(text.Trim(), ["H:mm", "HH:mm", "H:mm:ss", "HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
-        {
-            local = today + time.ToTimeSpan();
-        }
-        else if (!DateTime.TryParseExact(text.Trim(), ["yyyy-MM-dd H:mm", "yyyy-MM-dd HH:mm", "yyyy-MM-ddTHH:mm"], CultureInfo.InvariantCulture, DateTimeStyles.None, out local))
-        {
-            throw new UnruhException($"Invalid time '{text}'. Use HH:mm or yyyy-MM-dd HH:mm.");
-        }
-
-        return new DateTimeOffset(local, tz.GetUtcOffset(local));
-    }
+        => string.IsNullOrWhiteSpace(text)
+            ? null
+            : TimeInput.Parse(text, app.Clock.GetUtcNow(), app.Clock.LocalTimeZone);
 
     private static string LocalTime(UnruhApp app, DateTimeOffset value)
     {

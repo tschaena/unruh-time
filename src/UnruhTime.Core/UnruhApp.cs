@@ -16,6 +16,7 @@ public sealed class UnruhApp
         Reports = new ReportService(Database, Clock);
         Import = new ImportService(Database, Clock);
         Export = new ExportService(Reports, Tracking, Tasks, Clock);
+        Settings = new SettingsService(Database);
     }
 
     public TimeProvider Clock { get; }
@@ -26,4 +27,5 @@ public sealed class UnruhApp
     public ReportService Reports { get; }
     public ImportService Import { get; }
     public ExportService Export { get; }
+    public SettingsService Settings { get; }
 }

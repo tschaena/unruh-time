@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UnruhTime.Core;
 using UnruhTime.Core.Services;
+using UnruhTime.App.Shell;
 using UnruhTime.App.Views;
 
 namespace UnruhTime.App.ViewModels;
@@ -17,6 +18,7 @@ public sealed partial class MainViewModel : ObservableObject
     private const int ReloadEverySeconds = 5;
 
     private readonly UnruhApp _app;
+    private readonly ChangeNotifier _notifier;
     private readonly DispatcherTimer _timer;
     private RunningSlice? _running;
     private DateTimeOffset _loadedAt;
@@ -24,9 +26,11 @@ public sealed partial class MainViewModel : ObservableObject
     private int _ticks;
     private bool _updatingPhases;
 
-    public MainViewModel(UnruhApp app)
+    public MainViewModel(UnruhApp app, ChangeNotifier notifier)
     {
         _app = app;
+        _notifier = notifier;
+        _notifier.Changed += (_, _) => Reload();
         TasksView = CollectionViewSource.GetDefaultView(Tasks);
         TasksView.Filter = FilterTask;
 
@@ -41,6 +45,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<TaskRow> Tasks { get; } = [];
 
     public ICollectionView TasksView { get; }
+
+    /// <summary>Raised when the user wants to show or hide the mini window.</summary>
+    public event EventHandler? ToggleMiniRequested;
 
     public string DatabasePath => _app.Database.Path;
 
@@ -414,6 +421,9 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Refresh() => Reload();
 
+    [RelayCommand]
+    private void ToggleMini() => ToggleMiniRequested?.Invoke(this, EventArgs.Empty);
+
     // ---- helpers -------------------------------------------------------------------------
 
     private static Window? Owner => Application.Current.MainWindow;
@@ -434,7 +444,7 @@ public sealed partial class MainViewModel : ObservableObject
             MessageBox.Show(Owner!, ex.Message, "Unruh Time", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
-        Reload();
+        _notifier.Notify(); // reloads this view model and the mini window
         if (_selectAfterReload is { } id)
         {
             _selectAfterReload = null;

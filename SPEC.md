@@ -72,24 +72,39 @@ Status: **draft v1**, for review before implementation.
 - Small, borderless, **always on top**, draggable; position is remembered.
 - Shows: running task name, elapsed time for the current slice, today's
   total for that task.
-- Buttons: stop/start and switch / new task
+- Buttons: stop (or "resume last task" when idle) and switch / new task
   (opens the task picker, 3.3).
-- Can be shown/hidden via tray icon and hotkey.
+- Double-click opens the main window; context menu: open, switch, hide.
+- Shown/hidden via the tray menu and a button in the main window; the
+  choice is remembered. Default position: bottom right above the taskbar.
 
 ### 3.3 Task picker (switch or create)
 - Global hotkey **`Ctrl+Alt+G`** (same as Grindstone; configurable) opens one
   small input box, centred on screen, focused.
-- Typing filters the open tasks of active phases (default phase first,
-  fuzzy match on name). `↑`/`↓` select, `Enter` starts the selected task.
+- Typing filters the open tasks of active phases (fuzzy match on name;
+  ties: default phase first, then most recently tracked). With empty input
+  the most recently tracked tasks are listed. `↑`/`↓` select, `Enter`
+  starts the selected task, a mouse click does the same.
 - If the typed text matches no task exactly, the list shows an item
   **"Create 'xyz'"**; `Enter` on it creates the task in the default phase
-  **and starts it**. `Shift+Enter` = create without starting.
+  **and starts it**. `Shift+Enter` = create without starting. "Create" is the
+  first item when only weak (fuzzy) matches exist, otherwise the last.
 - Optional suffixes in the input:
   - `~2h30m` estimate for a new task (also `~1.5h`, `~90m`).
   - `@10:30` **switch retroactively**: the running slice is cut at 10:30 and
     the chosen/new task starts at 10:30. This is the fast path for
-    "I forgot to switch".
-- `Esc` closes the box without changes.
+    "I forgot to switch". `@-15m` = 15 minutes ago.
+  - The line below the list shows how the input is understood
+    ("Starts at 10:30 — the running task is stopped at that time") or errors.
+- `Esc` or clicking elsewhere closes the box without changes.
+- The hotkey is configurable: tray menu "Change hotkey…" (press the new
+  combination) or `unruh config set hotkey.picker Ctrl+Alt+T`; a running app
+  picks up CLI changes within a few seconds. Allowed: Ctrl/Alt/Win (+Shift)
+  with A–Z, 0–9, F1–F24, Space, Insert, Delete, Home, End, PageUp/Down,
+  Pause or an arrow key.
+- If another program already uses the hotkey (e.g. Google Drive takes
+  `Ctrl+Alt+G`), a tray message says so; the picker stays available from the
+  tray menu and the mini window.
 - The same picker is used by the mini window ("switch") and the tray menu.
 
 ### 3.4 Time slices view
@@ -146,8 +161,12 @@ Status: **draft v1**, for review before implementation.
 
 ### 3.8 Tray icon and settings
 - Tray icon shows running/stopped state; tooltip = running task and time.
-- Menu: show main window, show/hide mini window, stop, task picker, exit.
-- Closing the main window minimises to tray (setting).
+- Menu: show main window, task picker, stop, show/hide mini window,
+  change hotkey, exit.
+- Left click on the tray icon opens the main window.
+- Closing the main window hides it to the tray (a one-time balloon explains
+  this); the app ends only via "Exit". `--minimized` starts without the main
+  window (for autostart).
 - Settings: hotkeys, idle threshold, start with Windows, database path,
   duration format.
 - Theme follows Windows light/dark setting.
@@ -177,13 +196,16 @@ unruh start <task> [--phase <name>] [--at 10:30] [--create]
 unruh stop [--at 17:45]
 unruh status
 
+unruh config list | get <key> | set <key> <value> | unset <key>
+
 global option: --db <path>   (or environment variable UNRUH_DB)
 ```
 
 - `--phase` omitted → default phase.
 - `<task>` may be the exact name or a unique part of it (case-insensitive).
-- `--at` accepts `HH:mm` (today) or `yyyy-MM-dd HH:mm`; `start --at` is the
-  retroactive switch.
+- `--at` accepts `HH:mm` (today), `yyyy-MM-dd HH:mm` or `-15m`; `start --at`
+  is the retroactive switch.
+- `config` settings: `hotkey.picker` (default `Ctrl+Alt+G`).
 - Exit code ≠ 0 and a readable message on errors.
 - `import` is idempotent per task name: an existing task with the same name in
   the target phase is updated (planned, description), not duplicated.
