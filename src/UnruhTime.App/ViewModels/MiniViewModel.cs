@@ -107,7 +107,7 @@ public sealed partial class MiniViewModel : ObservableObject
         {
             var now = _app.Clock.GetUtcNow();
             TaskName = _running.Task.Name;
-            Elapsed = (now - _running.Slice.Start).ToString(@"h\:mm\:ss");
+            Elapsed = Duration.FormatHms(now - _running.Slice.Start);
             var today = _todayAtLoad + (now - _loadedAt);
             var planned = _running.Task.Planned is { } p ? $" · planned {Duration.FormatHm(p)}" : string.Empty;
             Detail = $"today {Duration.FormatHms(today)}{planned}";

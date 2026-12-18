@@ -19,7 +19,7 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
     /// Starts tracking a task, at <paramref name="at"/> (retroactive switch) or now. A running slice
     /// of another task is cut at the same instant. Starting a done task reopens it.
     /// </summary>
-    public TimeSlice Start(long taskId, DateTimeOffset? at = null)
+    public TimeSlice Start(TaskRef taskRef, DateTimeOffset? at = null)
     {
         var now = clock.Now();
         var start = at is { } a ? Truncate(a) : now;
@@ -29,7 +29,8 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         }
 
         using var s = db.Session();
-        var task = TaskService.Get(s, taskId);
+        var task = TaskService.Resolve(s, taskRef, now);
+        var taskId = task.Id;
         var running = GetRunningSlice(s);
 
         if (running is not null && running.TaskId == taskId)

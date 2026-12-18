@@ -125,6 +125,43 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
         return target with { Planned = planned };
     }
 
+    /// <summary>
+    /// Finds or creates the task named in the default phase (reopening it if done or archived), or
+    /// returns the existing task; see <see cref="TaskRef"/>.
+    /// </summary>
+    public TaskItem Ensure(TaskRef task)
+    {
+        using var s = db.Session();
+        var result = Resolve(s, task, clock.Now());
+        s.Commit();
+        return result;
+    }
+
+    internal static TaskItem Resolve(DbSession s, TaskRef task, DateTimeOffset now)
+    {
+        if (task.Id is { } id)
+        {
+            return Get(s, id);
+        }
+
+        var phase = PhaseService.GetDefault(s);
+        if (FindExact(s, phase.Id, task.Name!) is not { } existing)
+        {
+            return Add(s, phase.Id, task.Name!, task.Planned, null, now);
+        }
+
+        ValidatePlanned(task.Planned);
+        var planned = task.Planned ?? existing.Planned;
+        if (existing.State != TaskState.Open || planned != existing.Planned)
+        {
+            s.Exec(
+                "UPDATE task SET status = 'open', planned_minutes = @planned WHERE id = @id",
+                ("@planned", ToMinutes(planned)), ("@id", existing.Id));
+        }
+
+        return existing with { State = TaskState.Open, Planned = planned };
+    }
+
     internal static List<TaskItem> List(DbSession s, long phaseId, bool includeArchived)
         => s.Query(
             $"SELECT {TaskColumns} FROM task WHERE phase_id = @phase {(includeArchived ? "" : "AND status <> 'archived'")} ORDER BY sort_order, id",

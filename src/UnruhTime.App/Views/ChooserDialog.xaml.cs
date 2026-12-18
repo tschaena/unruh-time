@@ -19,20 +19,20 @@ public partial class ChooserDialog : Window
         Loaded += (_, _) => Choice.Focus();
     }
 
-    /// <summary>Returns the chosen (or newly created) task id, or null if cancelled.</summary>
-    public static long? ChooseTask(Window? owner, string title, string prompt, IReadOnlyList<TaskChoice> choices, UnruhApp app, bool allowCreate = true, string okText = "OK")
+    /// <summary>Returns the chosen task (an existing one, or a name to create in the default phase), or null if cancelled.</summary>
+    public static TaskRef? ChooseTask(Window? owner, string title, string prompt, IReadOnlyList<TaskChoice> choices, UnruhApp app, bool allowCreate = true, string okText = "OK")
     {
         var dialog = new ChooserDialog(title, prompt) { Owner = owner };
         dialog.OkButton.Content = okText;
         dialog.Choice.IsEditable = allowCreate;
         dialog.Choice.ItemsSource = choices;
         dialog.HintText.Text = allowCreate ? $"Type a new name to create a task in '{app.Phases.GetDefault().Name}'." : string.Empty;
-        long? result = null;
+        TaskRef? result = null;
         dialog._accept = () =>
         {
             try
             {
-                result = TaskChoices.Resolve(app, choices, dialog.Choice.SelectedItem, dialog.Choice.Text, allowCreate);
+                result = TaskChoices.Resolve(choices, dialog.Choice.SelectedItem, dialog.Choice.Text, allowCreate);
                 return null;
             }
             catch (UnruhException ex)

@@ -206,8 +206,8 @@ public partial class SplitDialog : Window
                 throw new UnruhException("Please choose a task for both parts.");
             }
 
-            var before = TaskChoices.Resolve(_app, _choices, BeforeTask.SelectedItem, BeforeTask.Text);
-            var after = TaskChoices.Resolve(_app, _choices, AfterTask.SelectedItem, AfterTask.Text);
+            var before = TaskChoices.Resolve(_choices, BeforeTask.SelectedItem, BeforeTask.Text);
+            var after = TaskChoices.Resolve(_choices, AfterTask.SelectedItem, AfterTask.Text);
             _app.Slices.Split(_slice.Slice.Id, at, beforeTaskId: before, afterTaskId: after);
             DialogResult = true;
         }

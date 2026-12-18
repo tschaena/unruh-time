@@ -60,7 +60,7 @@ public sealed class AbsenceService(UnruhDatabase db, TimeProvider clock, Setting
     /// or given to <paramref name="assignTaskId"/>; the part after the absence stays if the slice had
     /// already ended, or — if it is still running — keeps running when <paramref name="resume"/> is set.
     /// </summary>
-    public void Resolve(Absence absence, AbsenceAction action, bool resume = true, long? assignTaskId = null)
+    public void Resolve(Absence absence, AbsenceAction action, bool resume = true, TaskRef? assignTaskId = null)
     {
         if (action == AbsenceAction.Keep)
         {
@@ -86,14 +86,15 @@ public sealed class AbsenceService(UnruhDatabase db, TimeProvider clock, Setting
             return;
         }
 
+        long? assignTo = null;
         if (action == AbsenceAction.Assign)
         {
-            if (assignTaskId is not { } target)
+            if (assignTaskId is null)
             {
                 throw new UnruhException("Please choose the task the time belongs to.");
             }
 
-            TaskService.Get(s, target);
+            assignTo = TaskService.Resolve(s, assignTaskId, now).Id;
         }
 
         s.Exec("DELETE FROM time_entry WHERE id = @id", ("@id", slice.Id));
@@ -105,7 +106,7 @@ public sealed class AbsenceService(UnruhDatabase db, TimeProvider clock, Setting
 
         if (action == AbsenceAction.Assign)
         {
-            Insert(s, assignTaskId!.Value, from, to, null);
+            Insert(s, assignTo!.Value, from, to, null);
         }
 
         if (slice.End is { } e && to < e)

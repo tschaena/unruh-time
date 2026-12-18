@@ -22,6 +22,40 @@ public sealed record TimeSlice(long Id, long TaskId, DateTimeOffset Start, DateT
     public TimeSpan DurationAt(DateTimeOffset now) => (End ?? now) - Start;
 }
 
+/// <summary>
+/// The task an operation applies to: an existing task, or a name typed by the user. A name is resolved
+/// within the operation's transaction: an existing task of the default phase with that name is used
+/// (and reopened if it is done or archived), otherwise a new task is created there. If the operation
+/// fails, nothing is created.
+/// </summary>
+public sealed record TaskRef
+{
+    private TaskRef(long? id, string? name, TimeSpan? planned)
+    {
+        Id = id;
+        Name = name;
+        Planned = planned;
+    }
+
+    /// <summary>The id of an existing task; null for a task given by name.</summary>
+    public long? Id { get; }
+
+    /// <summary>The task name in the default phase; null for a task given by id.</summary>
+    public string? Name { get; }
+
+    /// <summary>Planned time for a task given by name (set when it is created, or updated if given).</summary>
+    public TimeSpan? Planned { get; }
+
+    public static TaskRef Existing(long id) => new(id, null, null);
+
+    public static TaskRef ByName(string name, TimeSpan? planned = null)
+        => string.IsNullOrWhiteSpace(name)
+            ? throw new UnruhException("Please choose a task.")
+            : new TaskRef(null, name.Trim(), planned);
+
+    public static implicit operator TaskRef(long id) => Existing(id);
+}
+
 /// <summary>An error caused by user input or a violated rule; its message is shown to the user as is.</summary>
 public sealed class UnruhException(string message) : Exception(message);
 

@@ -58,13 +58,13 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
     }
 
     /// <summary>Adds a finished slice (manual entry).</summary>
-    public TimeSlice Add(long taskId, DateTimeOffset start, DateTimeOffset end, string? note = null)
+    public TimeSlice Add(TaskRef task, DateTimeOffset start, DateTimeOffset end, string? note = null)
     {
         start = Truncate(start);
         end = Truncate(end);
         using var s = db.Session();
-        TaskService.Get(s, taskId);
         Validate(s, start, end, excludeId: null);
+        var taskId = TaskService.Resolve(s, task, clock.Now()).Id;
         note = NormalizeNote(note);
         var id = s.Insert(
             "INSERT INTO time_entry (task_id, start_utc, end_utc, note) VALUES (@task, @start, @end, @note)",
@@ -74,10 +74,10 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
     }
 
     /// <summary>
-    /// Changes start, end and note. <paramref name="end"/> may be null only for the running slice
-    /// (it keeps running).
+    /// Changes start, end, note and optionally the task, in one transaction. <paramref name="end"/>
+    /// may be null only for the running slice (it keeps running).
     /// </summary>
-    public TimeSlice Update(long sliceId, DateTimeOffset start, DateTimeOffset? end, string? note)
+    public TimeSlice Update(long sliceId, DateTimeOffset start, DateTimeOffset? end, string? note, TaskRef? task = null)
     {
         start = Truncate(start);
         end = end is { } e ? Truncate(e) : null;
@@ -89,12 +89,13 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
         }
 
         Validate(s, start, end, excludeId: sliceId);
+        var taskId = task is null ? slice.TaskId : TaskService.Resolve(s, task, clock.Now()).Id;
         note = NormalizeNote(note);
         s.Exec(
-            "UPDATE time_entry SET start_utc = @start, end_utc = @end, note = @note WHERE id = @id",
-            ("@start", ToUnix(start)), ("@end", end is { } en ? ToUnix(en) : null), ("@note", note), ("@id", sliceId));
+            "UPDATE time_entry SET start_utc = @start, end_utc = @end, note = @note, task_id = @task WHERE id = @id",
+            ("@start", ToUnix(start)), ("@end", end is { } en ? ToUnix(en) : null), ("@note", note), ("@task", taskId), ("@id", sliceId));
         s.Commit();
-        return slice with { Start = start, End = end, Note = note };
+        return slice with { Start = start, End = end, Note = note, TaskId = taskId };
     }
 
     /// <summary>Deletes slices. Deleting the running slice stops tracking.</summary>
@@ -111,10 +112,10 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
     }
 
     /// <summary>Moves slices to another task.</summary>
-    public void Reassign(IEnumerable<long> sliceIds, long taskId)
+    public void Reassign(IEnumerable<long> sliceIds, TaskRef task)
     {
         using var s = db.Session();
-        TaskService.Get(s, taskId);
+        var taskId = TaskService.Resolve(s, task, clock.Now()).Id;
         foreach (var id in sliceIds.Distinct())
         {
             GetSlice(s, id);
@@ -129,7 +130,7 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
     /// parts goes to another task — the "forgot to switch" fix. A running slice stays running in its
     /// second part. Returns both parts.
     /// </summary>
-    public (TimeSlice Before, TimeSlice After) Split(long sliceId, DateTimeOffset at, long? beforeTaskId = null, long? afterTaskId = null)
+    public (TimeSlice Before, TimeSlice After) Split(long sliceId, DateTimeOffset at, TaskRef? beforeTaskId = null, TaskRef? afterTaskId = null)
     {
         at = Truncate(at);
         var now = clock.Now();
@@ -142,10 +143,9 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
                 $"The split time must lie inside the slice ({Local(slice.Start):HH:mm}–{(slice.End is { } se ? Local(se).ToString("HH:mm") : "now")}).");
         }
 
-        var beforeTask = beforeTaskId ?? slice.TaskId;
-        var afterTask = afterTaskId ?? slice.TaskId;
-        TaskService.Get(s, beforeTask);
-        TaskService.Get(s, afterTask);
+        // Resolved one after the other: the same new name for both parts creates one task.
+        var beforeTask = beforeTaskId is null ? slice.TaskId : TaskService.Resolve(s, beforeTaskId, now).Id;
+        var afterTask = afterTaskId is null ? slice.TaskId : TaskService.Resolve(s, afterTaskId, now).Id;
 
         // The first part keeps the id; the second part (possibly running) is a new slice.
         s.Exec(

@@ -83,18 +83,14 @@ public partial class SliceDialog : Window
                 throw new UnruhException("Please enter an end time.");
             }
 
-            var taskId = TaskChoices.Resolve(_app, _choices, TaskBox.SelectedItem, TaskBox.Text);
+            var task = TaskChoices.Resolve(_choices, TaskBox.SelectedItem, TaskBox.Text);
             if (_existing is null)
             {
-                _app.Slices.Add(taskId, start, end!.Value, NoteBox.Text);
+                _app.Slices.Add(task, start, end!.Value, NoteBox.Text);
             }
             else
             {
-                _app.Slices.Update(_existing.Slice.Id, start, end, NoteBox.Text);
-                if (taskId != _existing.Task.Id)
-                {
-                    _app.Slices.Reassign([_existing.Slice.Id], taskId);
-                }
+                _app.Slices.Update(_existing.Slice.Id, start, end, NoteBox.Text, task); // one transaction
             }
 
             DialogResult = true;

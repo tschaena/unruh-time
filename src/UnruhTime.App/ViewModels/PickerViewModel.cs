@@ -17,6 +17,7 @@ public sealed partial class PickerViewModel : ObservableObject
     private readonly ChangeNotifier _notifier;
     private readonly IReadOnlyList<PickerTask> _tasks;
     private readonly Phase _defaultPhase;
+    private readonly IReadOnlyList<TaskItem> _closedInDefaultPhase;
     private readonly long? _runningTaskId;
 
     public PickerViewModel(UnruhApp app, ChangeNotifier notifier)
@@ -25,6 +26,7 @@ public sealed partial class PickerViewModel : ObservableObject
         _notifier = notifier;
         _tasks = app.Tasks.ListForPicker();
         _defaultPhase = app.Phases.GetDefault();
+        _closedInDefaultPhase = app.Tasks.List(_defaultPhase.Id, includeArchived: true).Where(t => t.State != TaskState.Open).ToList();
         var running = app.Tracking.GetRunning();
         _runningTaskId = running?.Task.Id;
         RunningText = running is null ? "Not tracking" : $"Tracking: {running.Task.Name}";
@@ -72,10 +74,16 @@ public sealed partial class PickerViewModel : ObservableObject
         {
             if (item.IsCreate)
             {
-                var task = _app.Tasks.Add(_defaultPhase.Id, input.Query, input.Planned);
+                // Creates the task (or reopens a done one) in the same transaction as the start, so a
+                // failed start leaves nothing behind.
+                var task = TaskRef.ByName(input.Query, input.Planned);
                 if (startNow)
                 {
-                    _app.Tracking.Start(task.Id, input.At);
+                    _app.Tracking.Start(task, input.At);
+                }
+                else
+                {
+                    _app.Tasks.Ensure(task);
                 }
             }
             else if (item.Task is { } pick)
@@ -122,12 +130,17 @@ public sealed partial class PickerViewModel : ObservableObject
 
         var items = matches.Select(x => ToItem(x.Task)).ToList();
 
-        // Offer "Create" unless the default phase already has a task with exactly this name.
-        var exists = _tasks.Any(t => t.Phase.Id == _defaultPhase.Id && string.Equals(t.Task.Name, query.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (query.Trim().Length > 0 && !exists)
+        // Offer "Create" unless the default phase already has an open task with exactly this name; a
+        // done or archived one of that name is offered as "Reopen".
+        var name = query.Trim();
+        var exists = _tasks.Any(t => t.Phase.Id == _defaultPhase.Id && string.Equals(t.Task.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (name.Length > 0 && !exists)
         {
             var planned = input.Planned is { } p ? $" · planned {Duration.FormatHm(p)}" : string.Empty;
-            var create = new PickerItem($"Create “{query.Trim()}”", $"new task in {_defaultPhase.Name}{planned}", null, IsCreate: true, IsRunning: false);
+            var closed = _closedInDefaultPhase.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+            var create = closed is null
+                ? new PickerItem($"Create “{name}”", $"new task in {_defaultPhase.Name}{planned}", null, IsCreate: true, IsRunning: false)
+                : new PickerItem($"Reopen “{closed.Name}”", $"{closed.State.ToString().ToLowerInvariant()} task in {_defaultPhase.Name}{planned}", null, IsCreate: true, IsRunning: false);
 
             // Weak (fuzzy-only) matches must not win over creating what was typed.
             var strongMatch = matches.Count > 0 && matches[0].Score >= TaskMatcher.Contains;

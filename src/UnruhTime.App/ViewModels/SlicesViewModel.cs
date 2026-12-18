@@ -430,15 +430,15 @@ public sealed partial class SlicesViewModel : ObservableObject
     private void Reassign()
     {
         var ids = _selection.Where(r => r.Info is not null).Select(r => r.Info!.Slice.Id).ToList();
-        var taskId = ChooserDialog.ChooseTask(
+        var task = ChooserDialog.ChooseTask(
             Owner,
             "Reassign time slices",
             ids.Count == 1 ? "Move this slice to task:" : $"Move these {ids.Count} slices to task:",
             TaskChoices.Load(_app),
             _app);
-        if (taskId is not null)
+        if (task is not null)
         {
-            Run(() => _app.Slices.Reassign(ids, taskId.Value));
+            Run(() => _app.Slices.Reassign(ids, task));
         }
     }
 

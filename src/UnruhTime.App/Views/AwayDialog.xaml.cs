@@ -79,8 +79,8 @@ public partial class AwayDialog : Window
             var resume = ResumeBox.IsChecked == true;
             if (AssignOption.IsChecked == true)
             {
-                var taskId = TaskChoices.Resolve(_app, _choices, TaskBox.SelectedItem, TaskBox.Text);
-                _app.Absence.Resolve(Absence, AbsenceAction.Assign, resume, taskId);
+                var task = TaskChoices.Resolve(_choices, TaskBox.SelectedItem, TaskBox.Text);
+                _app.Absence.Resolve(Absence, AbsenceAction.Assign, resume, task);
             }
             else
             {

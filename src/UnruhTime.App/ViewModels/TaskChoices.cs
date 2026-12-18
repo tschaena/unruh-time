@@ -29,9 +29,11 @@ public static class TaskChoices
 
     /// <summary>
     /// Resolves the text of an editable task box: the selected item, an exact display or name match,
-    /// or — if <paramref name="allowCreate"/> — a new task in the default phase.
+    /// or — if <paramref name="allowCreate"/> — a task of the default phase by name. Changes nothing:
+    /// a task given by name is found, reopened or created by the operation it is passed to, in the same
+    /// transaction, so a failed save leaves no new task behind.
     /// </summary>
-    public static long Resolve(UnruhApp app, IReadOnlyList<TaskChoice> choices, object? selected, string text, bool allowCreate = true)
+    public static TaskRef Resolve(IReadOnlyList<TaskChoice> choices, object? selected, string text, bool allowCreate = true)
     {
         var t = text.Trim();
         if (selected is TaskChoice c && c.Display == t)
@@ -57,6 +59,6 @@ public static class TaskChoices
             throw new UnruhException($"There is no task '{t}'.");
         }
 
-        return app.Tasks.Add(app.Phases.GetDefault().Id, t).Id;
+        return TaskRef.ByName(t);
     }
 }

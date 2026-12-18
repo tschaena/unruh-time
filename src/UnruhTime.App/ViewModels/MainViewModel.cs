@@ -239,7 +239,7 @@ public sealed partial class MainViewModel : ObservableObject
         RunningText = SelectedPhase?.Id == _running.Phase.Id
             ? _running.Task.Name
             : $"{_running.Task.Name}  ·  {_running.Phase.Name}";
-        RunningElapsed = (now - _running.Slice.Start).ToString(@"h\:mm\:ss");
+        RunningElapsed = Duration.FormatHms(now - _running.Slice.Start);
 
         if (Tasks.FirstOrDefault(r => r.IsRunning) is { } row)
         {
@@ -531,9 +531,9 @@ public sealed partial class MainViewModel : ObservableObject
             _app,
             allowCreate: false,
             okText: "Merge");
-        if (targetId is not null)
+        if (targetId?.Id is { } id) // allowCreate: false, so always an existing task
         {
-            Run(() => _app.Tasks.Merge(row.Id, targetId.Value));
+            Run(() => _app.Tasks.Merge(row.Id, id));
         }
     }
 
