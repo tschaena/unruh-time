@@ -26,14 +26,25 @@ dotnet test
 ## Release build
 
 ```powershell
-.\publish.ps1
+powershell -ExecutionPolicy Bypass -File .\publish.ps1
 ```
 
+(Windows blocks unsigned scripts by default, so `.\publish.ps1` alone fails;
+`-ExecutionPolicy Bypass` allows it for this one call. Options go after the
+file name, e.g. `... -File .\publish.ps1 -SelfContained`.) This
 creates `publish\UnruhTime.exe` (desktop app) and `publish\unruh.exe`
-(command line): self-contained single files for 64-bit Windows, no .NET
-installation needed. Copy them anywhere (e.g. `%LOCALAPPDATA%\Programs\UnruhTime`)
-and turn on "Start with Windows" in the settings. `-Compress` makes the files
-about half as big, but the app then uses noticeably more memory.
+(command line) with their DLLs, about 4 MB, for 64-bit Windows. They are
+precompiled (ReadyToRun) and use the installed **.NET 10 Desktop Runtime**
+(Windows offers the download if it is missing); this starts fastest. Copy the
+whole folder anywhere (e.g. `%LOCALAPPDATA%\Programs\UnruhTime`) and turn on
+"Start with Windows" in the settings. Exit the app before publishing into the
+folder it runs from.
+
+`-SelfContained` builds two single files instead (about 170 + 80 MB) that run
+without any .NET installation; the first start after a build or a reboot is
+much slower. Add `-Compress` to make them about half as big, at the cost of
+noticeably more memory while running. Use an empty output folder when
+switching between the two kinds.
 
 ## Desktop app
 
