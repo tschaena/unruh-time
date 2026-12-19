@@ -18,7 +18,7 @@ Status: **draft v1**, for review before implementation.
 - Detect absence and ask what to do with the away time.
 - Report planned vs. actual per task and phase.
 - Bulk-create tasks and export data from the command line (JSON / CSV).
-- Ships as a self-contained Windows build, data stored in SQLite.
+- Ships as a Windows build (framework-dependent, or self-contained on request), data stored in SQLite.
 
 **Non-goals (v1)**
 - Categories, tags, projects, sub-tasks — tasks are a flat list per phase.
@@ -82,11 +82,20 @@ Status: **draft v1**, for review before implementation.
 
 ### 3.2 Mini window
 - Small, borderless, **always on top**, draggable; position is remembered.
+- Width: drag the left or right edge. Zoom: `Ctrl`+mouse wheel or the
+  context menu (larger / smaller / reset size). The edges nearest to the
+  screen border stay in place. Width and zoom are remembered.
+- Always fully visible: after moving, resizing, at start and when monitors
+  change (undocking, resolution, taskbar), the window is moved into the
+  working area of the nearest monitor. Such automatic moves are not saved,
+  so the remembered position applies again when the monitor is back at the
+  next start.
 - Shows: running task name, elapsed time for the current slice, today's
   total for that task.
 - Buttons: stop (or "resume last task" when idle) and switch / new task
   (opens the task picker, 3.3).
-- Double-click opens the main window; context menu: open, switch, hide.
+- Double-click opens the main window; context menu: open, switch, day view,
+  larger, smaller, reset size, hide.
 - Shown/hidden via the tray menu and a button in the main window; the
   choice is remembered. Default position: bottom right above the taskbar.
 
@@ -306,10 +315,14 @@ Settings page,2.5,
   with one phase named "Default". Concurrent use by GUI and CLI; the GUI
   refreshes when the DB changes (file watcher / polling).
 - **Single instance** GUI (second start brings the existing window forward).
-- **Build**: `publish.ps1` runs `dotnet publish` self-contained, single-file,
-  win-x64 → `UnruhTime.exe` (window title "Unruh Time", ~170 MB) and
-  `unruh.exe` (~75 MB); no .NET needed on the target machine. `-Compress`
-  halves the size but makes the app use ~130 MB more memory while running.
+- **Build**: `publish.ps1` runs `dotnet publish` for win-x64, by default
+  framework-dependent with ReadyToRun → a ~4 MB folder with `UnruhTime.exe`
+  (window title "Unruh Time") and `unruh.exe`; needs the .NET 10 Desktop
+  Runtime. Fastest start (measured: first start after a build ~1–4 s instead
+  of 5–23 s self-contained; later starts ~1 s either way). `-SelfContained`
+  builds single files instead (`UnruhTime.exe` ~170 MB, `unruh.exe` ~75 MB),
+  no .NET needed on the target machine; `-Compress` halves their size but
+  makes the app use ~130 MB more memory while running.
   Icon: `src/UnruhTime.App/Assets/UnruhTime.ico` (the balance wheel).
   Installer (optional, later).
 

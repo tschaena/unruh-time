@@ -1,16 +1,33 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using UnruhTime.App.Shell;
 using UnruhTime.App.ViewModels;
 
 namespace UnruhTime.App.Views;
 
-/// <summary>Small always-on-top window showing the running task. Drag to move; double-click opens the main window.</summary>
+/// <summary>
+/// Small always-on-top window showing the running task. Drag to move; double-click opens the main window;
+/// drag the left or right edge to change the width; Ctrl+mouse wheel zooms the whole window.
+/// </summary>
 public partial class MiniWindow : Window
 {
+    public const double DefaultWidth = 340;
+    public const double MinBaseWidth = 200;
+    public const double MaxBaseWidth = 900;
+    public const double MinScale = 0.8;
+    public const double MaxScale = 2.5;
+    private const double ScaleStep = 0.1;
+
+    private double _baseWidth = DefaultWidth;
+    private double _scale = 1;
+    private (bool Right, bool Bottom, double X, double Y)? _anchor;
+
     public MiniWindow(MiniViewModel viewModel)
     {
         InitializeComponent();
         DataContext = viewModel;
+        Width = DefaultWidth;
     }
 
     /// <summary>Raised when the user hides the window from its context menu.</summary>
@@ -18,6 +35,24 @@ public partial class MiniWindow : Window
 
     /// <summary>Raised after the user dragged the window to a new place.</summary>
     public event EventHandler? Moved;
+
+    /// <summary>Raised after the user changed the width or the zoom.</summary>
+    public event EventHandler? Resized;
+
+    /// <summary>The width at 100 % zoom, in device-independent pixels.</summary>
+    public double BaseWidth => _baseWidth;
+
+    /// <summary>The zoom factor (1 = 100 %).</summary>
+    public double Scale => _scale;
+
+    /// <summary>Sets width and zoom without moving the window (used to restore saved values).</summary>
+    public void ApplySize(double baseWidth, double scale)
+    {
+        _baseWidth = Math.Clamp(baseWidth, MinBaseWidth, MaxBaseWidth);
+        _scale = Math.Clamp(Math.Round(scale, 2), MinScale, MaxScale);
+        Zoom.ScaleX = Zoom.ScaleY = _scale;
+        Width = _baseWidth * _scale;
+    }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -33,7 +68,97 @@ public partial class MiniWindow : Window
         }
 
         DragMove();
+        ScreenFit.MoveIntoWorkArea(this);
         Moved?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Window_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+        {
+            ZoomBy(e.Delta > 0 ? ScaleStep : -ScaleStep);
+            e.Handled = true;
+        }
+    }
+
+    private void Larger_Click(object sender, RoutedEventArgs e) => ZoomBy(ScaleStep);
+
+    private void Smaller_Click(object sender, RoutedEventArgs e) => ZoomBy(-ScaleStep);
+
+    private void ResetSize_Click(object sender, RoutedEventArgs e) => ResizeKeepingAnchor(DefaultWidth, 1);
+
+    private void ZoomBy(double step) => ResizeKeepingAnchor(_baseWidth, _scale + step);
+
+    /// <summary>
+    /// Changes width and zoom while the edges nearest to the screen border stay where they are, so a
+    /// window parked in a corner grows away from it instead of off the screen.
+    /// </summary>
+    private void ResizeKeepingAnchor(double baseWidth, double scale)
+    {
+        var work = CurrentWorkArea();
+        var right = Left + (ActualWidth / 2) > work.Left + (work.Width / 2);
+        var bottom = Top + (ActualHeight / 2) > work.Top + (work.Height / 2);
+        _anchor = (right, bottom, right ? Left + ActualWidth : Left, bottom ? Top + ActualHeight : Top);
+
+        ApplySize(baseWidth, scale);
+        UpdateLayout();
+        KeepAnchor();
+        _anchor = null;
+        ScreenFit.MoveIntoWorkArea(this);
+        Resized?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void KeepAnchor()
+    {
+        if (_anchor is not { } a)
+        {
+            return;
+        }
+
+        if (a.Right)
+        {
+            Left = a.X - ActualWidth;
+        }
+
+        if (a.Bottom)
+        {
+            Top = a.Y - ActualHeight;
+        }
+    }
+
+    /// <summary>Working area (without taskbar) of the monitor the window is on, in device-independent pixels.</summary>
+    private Rect CurrentWorkArea()
+    {
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget is null)
+        {
+            return SystemParameters.WorkArea;
+        }
+
+        var toDevice = source.CompositionTarget.TransformToDevice;
+        var fromDevice = source.CompositionTarget.TransformFromDevice;
+        var center = toDevice.Transform(new Point(Left + (ActualWidth / 2), Top + (ActualHeight / 2)));
+        var area = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)center.X, (int)center.Y)).WorkingArea;
+        var topLeft = fromDevice.Transform(new Point(area.Left, area.Top));
+        var bottomRight = fromDevice.Transform(new Point(area.Right, area.Bottom));
+        return new Rect(topLeft, bottomRight);
+    }
+
+    // Thumb deltas are in the zoomed content's coordinates, i.e. already at 100 % scale.
+    private void RightGrip_DragDelta(object sender, DragDeltaEventArgs e)
+        => ApplySize(_baseWidth + e.HorizontalChange, _scale);
+
+    private void LeftGrip_DragDelta(object sender, DragDeltaEventArgs e)
+    {
+        var oldWidth = Width;
+        ApplySize(_baseWidth - e.HorizontalChange, _scale);
+        Left += oldWidth - Width;
+    }
+
+    private void Grip_DragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        ScreenFit.MoveIntoWorkArea(this);
+        Resized?.Invoke(this, EventArgs.Empty);
     }
 
     private void Hide_Click(object sender, RoutedEventArgs e) => HideRequested?.Invoke(this, EventArgs.Empty);

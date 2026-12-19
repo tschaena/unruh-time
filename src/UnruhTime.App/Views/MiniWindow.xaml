@@ -10,11 +10,16 @@
         Width="340" SizeToContent="Height"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False"
-        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+        MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        PreviewMouseWheel="Window_PreviewMouseWheel">
+    <Grid x:Name="Root">
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="Zoom" ScaleX="1" ScaleY="1" />
+        </Grid.LayoutTransform>
     <Border Margin="6" CornerRadius="8" Padding="10,6,6,6"
             Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
             BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
-            ToolTip="Drag to move · double-click to open Unruh Time">
+            ToolTip="Drag to move · drag an edge to resize · Ctrl+wheel to zoom · double-click to open Unruh Time">
         <Border.Effect>
             <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.25" />
         </Border.Effect>
@@ -23,6 +28,10 @@
                 <MenuItem Header="Open Unruh Time" Command="{Binding OpenMainCommand}" />
                 <MenuItem Header="Switch task…" Command="{Binding SwitchCommand}" InputGestureText="{Binding HotkeyText}" />
                 <MenuItem Header="Day view…" Command="{Binding OpenDayViewCommand}" />
+                <Separator />
+                <MenuItem Header="Larger" Click="Larger_Click" InputGestureText="Ctrl+Wheel up" />
+                <MenuItem Header="Smaller" Click="Smaller_Click" InputGestureText="Ctrl+Wheel down" />
+                <MenuItem Header="Reset size" Click="ResetSize_Click" />
                 <Separator />
                 <MenuItem Header="Hide mini window" Click="Hide_Click" />
             </ContextMenu>
@@ -78,4 +87,10 @@
             </Button>
         </Grid>
     </Border>
+        <!-- invisible grips on the left and right edge to change the width -->
+        <Thumb Width="8" HorizontalAlignment="Left" Cursor="SizeWE" Opacity="0"
+               DragDelta="LeftGrip_DragDelta" DragCompleted="Grip_DragCompleted" />
+        <Thumb Width="8" HorizontalAlignment="Right" Cursor="SizeWE" Opacity="0"
+               DragDelta="RightGrip_DragDelta" DragCompleted="Grip_DragCompleted" />
+    </Grid>
 </Window>

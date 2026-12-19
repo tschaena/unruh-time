@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using Microsoft.Win32;
 using UnruhTime.Core;
 using UnruhTime.App.ViewModels;
 using UnruhTime.App.Views;
@@ -15,6 +16,8 @@ public sealed class AppShell : IDisposable
     private const string MiniVisibleKey = "mini.visible";
     private const string MiniLeftKey = "mini.left";
     private const string MiniTopKey = "mini.top";
+    private const string MiniWidthKey = "mini.width";
+    private const string MiniScaleKey = "mini.scale";
     private const string TrayHintShownKey = "tray.hintShown";
 
     private readonly UnruhApp _app;
@@ -25,6 +28,7 @@ public sealed class AppShell : IDisposable
     private readonly TrayIcon _tray;
     private readonly GlobalHotkey _hotkeys = new();
     private readonly System.Windows.Threading.DispatcherTimer _settingsWatch;
+    private readonly System.Windows.Threading.DispatcherTimer _screenCheck;
     private PickerWindow? _picker;
     private readonly AbsenceMonitor _absence;
     private readonly Queue<Absence> _pendingAbsences = new();
@@ -62,6 +66,19 @@ public sealed class AppShell : IDisposable
         _mini = new MiniWindow(_miniViewModel) { Icon = AppIcons.WindowIcon };
         _mini.HideRequested += (_, _) => SetMiniVisible(false);
         _mini.Moved += (_, _) => SaveMiniPosition();
+        _mini.Resized += (_, _) => SaveMiniSize();
+
+        // Monitor unplugged (undocking), resolution or taskbar changed: pull the mini window back into
+        // view. Checked a moment later because Windows itself is still rearranging windows then.
+        _screenCheck = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _screenCheck.Tick += (_, _) =>
+        {
+            _screenCheck.Stop();
+            ScreenFit.MoveIntoWorkArea(_mini);
+        };
+        SystemEvents.DisplaySettingsChanged += OnScreensChanged;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
 
         _tray = new TrayIcon(this);
         _miniViewModel.Updated += (_, _) => _tray.Update(_miniViewModel.IsRunning, _miniViewModel.Tooltip);
@@ -311,6 +328,10 @@ public sealed class AppShell : IDisposable
 
     public void Dispose()
     {
+        SystemEvents.DisplaySettingsChanged -= OnScreensChanged;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+        _screenCheck.Stop();
         _settingsWatch.Stop();
         _absence.Dispose();
         _hotkeys.Dispose();
@@ -337,18 +358,47 @@ public sealed class AppShell : IDisposable
         {
             PlaceMini();
             _mini.Show();
+            ScreenFit.MoveIntoWorkArea(_mini);
         }
     }
 
-    /// <summary>Restores the saved position if it is still on a screen, otherwise bottom right above the taskbar.</summary>
+    // SystemEvents may be raised on another thread.
+    private void OnScreensChanged(object? sender, EventArgs e) => _mini.Dispatcher.BeginInvoke((Action)ScheduleScreenCheck);
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume)
+        {
+            _mini.Dispatcher.BeginInvoke((Action)ScheduleScreenCheck);
+        }
+    }
+
+    private void OnSystemParameterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.WorkArea))
+        {
+            _mini.Dispatcher.BeginInvoke((Action)ScheduleScreenCheck);
+        }
+    }
+
+    private void ScheduleScreenCheck()
+    {
+        _screenCheck.Stop();
+        _screenCheck.Start();
+    }
+
+    /// <summary>
+    /// Restores the saved size and position, otherwise bottom right above the taskbar. A position that is
+    /// no longer (fully) on a screen is corrected by <see cref="ScreenFit"/> once the window is shown.
+    /// </summary>
     private void PlaceMini()
     {
+        _mini.ApplySize(_app.Settings.GetDouble(MiniWidthKey) ?? MiniWindow.DefaultWidth, _app.Settings.GetDouble(MiniScaleKey) ?? 1);
         var work = SystemParameters.WorkArea;
-        var virtualScreen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
         var left = _app.Settings.GetDouble(MiniLeftKey);
         var top = _app.Settings.GetDouble(MiniTopKey);
 
-        if (left is { } l && top is { } t && virtualScreen.Contains(new Point(l + 40, t + 20)))
+        if (left is { } l && top is { } t)
         {
             _mini.Left = l;
             _mini.Top = t;
@@ -356,7 +406,7 @@ public sealed class AppShell : IDisposable
         else
         {
             _mini.Left = work.Right - _mini.Width - 16;
-            _mini.Top = work.Bottom - 90;
+            _mini.Top = work.Bottom - (90 * _mini.Scale);
         }
     }
 
@@ -367,5 +417,12 @@ public sealed class AppShell : IDisposable
             _app.Settings.SetDouble(MiniLeftKey, _mini.Left);
             _app.Settings.SetDouble(MiniTopKey, _mini.Top);
         }
+    }
+
+    private void SaveMiniSize()
+    {
+        _app.Settings.SetDouble(MiniWidthKey, _mini.BaseWidth);
+        _app.Settings.SetDouble(MiniScaleKey, _mini.Scale);
+        SaveMiniPosition();
     }
 }
