@@ -30,46 +30,48 @@
     </Window.InputBindings>
 
     <Window.Resources>
-        <!-- Round start / stop button of a task row: an outlined play circle, a filled stop circle while running -->
+        <!-- Start / stop button of a task row: a small, flat rounded rectangle; filled green while running -->
         <Style x:Key="StartStopButton" TargetType="Button">
-            <Setter Property="Width" Value="26" />
-            <Setter Property="Height" Value="26" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="18" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="ToolTip" Value="Start" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid x:Name="Root" Background="Transparent" Opacity="0.55">
-                            <Ellipse x:Name="Circle" Fill="Transparent" StrokeThickness="1.5"
-                                     Stroke="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
-                            <Path x:Name="PlayIcon" Data="M0,0 L7,4.5 L0,9 Z" Margin="2,0,0,0"
-                                  Fill="{DynamicResource TextFillColorPrimaryBrush}"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Rectangle x:Name="StopIcon" Width="8" Height="8" RadiusX="1.5" RadiusY="1.5" Fill="White"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
-                        </Grid>
+                        <Border x:Name="Box" CornerRadius="4" BorderThickness="1" Opacity="0.45"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+                            <Grid>
+                                <Path x:Name="PlayIcon" Data="M0,0 L6,3.5 L0,7 Z" Margin="1,0,0,0"
+                                      Fill="{DynamicResource TextFillColorPrimaryBrush}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Rectangle x:Name="StopIcon" Width="6" Height="6" RadiusX="1" RadiusY="1" Fill="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
-                                <Setter TargetName="Root" Property="Opacity" Value="1" />
+                                <Setter TargetName="Box" Property="Opacity" Value="1" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
-                                <Setter TargetName="Root" Property="Opacity" Value="1" />
+                                <Setter TargetName="Box" Property="Opacity" Value="1" />
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Circle" Property="Stroke" Value="{StaticResource RunningBrush}" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource RunningBrush}" />
                                 <Setter TargetName="PlayIcon" Property="Fill" Value="{StaticResource RunningBrush}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                <Setter TargetName="Root" Property="Opacity" Value="1" />
-                                <Setter TargetName="Circle" Property="Fill" Value="{StaticResource RunningBrush}" />
-                                <Setter TargetName="Circle" Property="Stroke" Value="{StaticResource RunningBrush}" />
+                                <Setter TargetName="Box" Property="Opacity" Value="1" />
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource RunningBrush}" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource RunningBrush}" />
                                 <Setter TargetName="PlayIcon" Property="Visibility" Value="Collapsed" />
                                 <Setter TargetName="StopIcon" Property="Visibility" Value="Visible" />
                                 <Setter Property="ToolTip" Value="Stop" />
                             </DataTrigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Root" Property="Opacity" Value="0.7" />
+                                <Setter TargetName="Box" Property="Opacity" Value="0.7" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

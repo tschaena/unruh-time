@@ -90,7 +90,7 @@ Status: **draft v1**, for review before implementation.
   `Ctrl+,`.
 - Running task is highlighted; elapsed time updates live.
 - Durations and times are shown with seconds (`h:mm:ss`, `HH:mm:ss`).
-- Start/stop by double-click, `Enter` or the round play / stop button at the
+- Start/stop by double-click, `Enter` or the small play / stop button at the
   start of the row; context menu for task actions (3.5).
 - Filter: show / hide done tasks. Search box.
 
