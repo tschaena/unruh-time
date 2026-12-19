@@ -281,7 +281,11 @@ Status: **draft v1**, for review before implementation.
   	- Reviewed PR 42
   ```
 
-  Entries are indented with a tab (Obsidian's default). A task with a
+  Every task with tracked time on that day appears, also without entries
+  (then as a bullet without sub-bullets), as does every task with entries;
+  in the order the tasks were first worked on or logged (a slice over
+  midnight counts for both days). Entries are indented with a tab
+  (Obsidian's default). A task with a
   journal link (task dialog, `unruh task link`) is written as `[[link]]`, so
   it links to that note; `Note|Alias` works too. Otherwise the task name is
   used.

@@ -173,8 +173,29 @@ public sealed class LogService(UnruhDatabase db, TimeProvider clock)
             .ToList();
     }
 
-    /// <summary>The day's entries as Markdown bullets for a daily journal; empty if there are none.</summary>
-    public string Markdown(DateOnly day) => JournalMarkdown.Format(OnDay(day));
+    /// <summary>
+    /// The day as Markdown bullets for a daily journal: every task worked on (tracked time) or logged
+    /// that day, with its entries as sub-bullets; empty if there is neither.
+    /// </summary>
+    public string Markdown(DateOnly day) => JournalMarkdown.Format(OnDay(day), WorkedOn(day));
+
+    /// <summary>The tasks with tracked time on a local day, each with the start of its first slice (clipped to the day).</summary>
+    public IReadOnlyList<(TaskItem Task, DateTimeOffset First)> WorkedOn(DateOnly day)
+    {
+        var (from, to) = DayRange(day);
+        var now = clock.Now();
+        using var s = db.Session();
+        return s.Query(
+                """
+                SELECT task_id, MIN(MAX(start_utc, @from)) FROM time_entry
+                WHERE start_utc < @to AND COALESCE(end_utc, @now) > @from
+                GROUP BY task_id
+                """,
+                r => (TaskId: r.GetInt64(0), First: DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(1))),
+                ("@from", ToUnix(from)), ("@to", ToUnix(to)), ("@now", ToUnix(now)))
+            .Select(w => (TaskService.Get(s, w.TaskId), w.First))
+            .ToList();
+    }
 
     /// <summary>The local day (in the clock's time zone) as a UTC range.</summary>
     public (DateTimeOffset From, DateTimeOffset To) DayRange(DateOnly day)
@@ -246,19 +267,36 @@ public sealed class LogService(UnruhDatabase db, TimeProvider clock)
 }
 
 /// <summary>
-/// Formats log entries for a daily journal (e.g. Obsidian): one bullet per task, in the order the
-/// tasks were first logged, with the entries as indented bullets below. A task with a journal link
-/// is written as [[link]], otherwise by its name.
+/// Formats a day for a daily journal (e.g. Obsidian): one bullet per task worked on or logged, in the
+/// order the tasks were first worked on or logged, with the log entries as indented bullets below (a
+/// task worked on without entries has none). A task with a journal link is written as [[link]],
+/// otherwise by its name.
 /// </summary>
 public static class JournalMarkdown
 {
-    public static string Format(IEnumerable<LogEntryInfo> entries)
+    public static string Format(IEnumerable<LogEntryInfo> entries, IEnumerable<(TaskItem Task, DateTimeOffset First)>? workedOn = null)
     {
-        var sb = new StringBuilder();
-        foreach (var group in entries.OrderBy(e => e.Entry.At).ThenBy(e => e.Entry.Id).GroupBy(e => e.Task.Id))
+        var byTask = entries.OrderBy(e => e.Entry.At).ThenBy(e => e.Entry.Id).GroupBy(e => e.Task.Id).ToList();
+        var tasks = new Dictionary<long, (TaskItem Task, DateTimeOffset First)>();
+        foreach (var w in workedOn ?? [])
         {
-            sb.Append("- ").Append(Heading(group.First().Task)).Append('\n');
-            foreach (var e in group)
+            tasks[w.Task.Id] = w;
+        }
+
+        foreach (var g in byTask)
+        {
+            var firstEntry = g.First();
+            tasks[g.Key] = tasks.TryGetValue(g.Key, out var w) && w.First <= firstEntry.Entry.At
+                ? w with { Task = firstEntry.Task }
+                : (firstEntry.Task, firstEntry.Entry.At);
+        }
+
+        var entriesOf = byTask.ToDictionary(g => g.Key, g => g.ToList());
+        var sb = new StringBuilder();
+        foreach (var (task, _) in tasks.Values.OrderBy(t => t.First).ThenBy(t => t.Task.Id))
+        {
+            sb.Append("- ").Append(Heading(task)).Append('\n');
+            foreach (var e in entriesOf.GetValueOrDefault(task.Id, []))
             {
                 sb.Append("\t- ").Append(e.Entry.Text).Append('\n');
             }

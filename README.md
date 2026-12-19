@@ -108,7 +108,8 @@ entry to the running task's slice. Or use the log line of the Day tab
 menu ("Log entry…"), `+ what I did` in the task picker, or "Add log entry…"
 in the context menu of a slice or a task. "Copy Markdown" in the Day tab
 (`Ctrl+Shift+C`, or tray → "Copy today's log as Markdown") copies the day
-as bullets grouped by task, ready to paste into Obsidian. Give a task a
+as bullets grouped by task, ready to paste into Obsidian: every task you
+tracked time on or logged that day, with its entries as sub-bullets. Give a task a
 **journal link** in its edit dialog (e.g. `Projects/Alpha`) to have it
 written as `[[Projects/Alpha]]` instead of its name.
 

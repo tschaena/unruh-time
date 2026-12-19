@@ -156,5 +156,30 @@ public class LogTests : IDisposable
         Assert.Null(after.Entry.SliceId);
     }
 
+    [Fact]
+    public void TasksWorkedOnAppearWithoutEntries()
+    {
+        var c = _t.App.Tasks.Add(_t.App.Phases.GetDefault().Id, "Meetings");
+        _t.App.Slices.Add(c.Id, _t.At(8, 0), _t.At(8, 30));            // worked, nothing logged
+        _t.App.Slices.Add(_a.Id, _t.At(10, 0), _t.At(11, 0));
+        _t.App.Log.Add(_a.Id, "Reviewed PR 42", _t.At(10, 30));
+        _t.App.Log.Add(_b.Id, "Sketched layout", _t.At(9, 0));          // logged, no time tracked
+        _t.App.Slices.Add(c.Id, _t.At(9, 0).AddDays(-1), _t.At(9, 30).AddDays(-1)); // other day
+
+        Assert.Equal(
+            "- Meetings\n- Settings page\n\t- Sketched layout\n- API auth\n\t- Reviewed PR 42\n",
+            _t.App.Log.Markdown(Day));
+        Assert.Equal("- Meetings\n", _t.App.Log.Markdown(Day.AddDays(-1)));
+    }
+
+    [Fact]
+    public void SliceOverMidnightCountsForBothDays()
+    {
+        _t.Clock.Now = _t.At(18, 0).AddDays(1);
+        _t.App.Slices.Add(_a.Id, _t.At(23, 0), _t.At(1, 0).AddDays(1));
+        Assert.Equal("- API auth\n", _t.App.Log.Markdown(Day));
+        Assert.Equal("- API auth\n", _t.App.Log.Markdown(Day.AddDays(1)));
+    }
+
     public void Dispose() => _t.Dispose();
 }

@@ -183,6 +183,7 @@ public sealed partial class LogViewModel : ObservableObject
         }
 
         var key = string.Join("|", entries.Select(e => $"{e.Entry.Id}:{e.Entry.TaskId}:{e.Entry.At.ToUnixTimeSeconds()}:{e.Entry.Text}:{JournalMarkdown.Heading(e.Task)}:{e.Phase.Name}"));
+        Markdown = _app.Log.Markdown(Day); // also lists tasks worked on without entries
         if (key == _loadedKey && Entries.Count == entries.Count)
         {
             UpdateInputHint();
@@ -206,7 +207,6 @@ public sealed partial class LogViewModel : ObservableObject
 
         SelectedEntry = Entries.FirstOrDefault(r => r.Id == selectedId);
         HasEntries = Entries.Count > 0;
-        Markdown = JournalMarkdown.Format(entries);
         UpdateInputHint();
     }
 
@@ -305,7 +305,8 @@ public sealed partial class LogViewModel : ObservableObject
     {
         if (ClipboardText.TrySet(Markdown))
         {
-            Status = $"Copied {Entries.Count} entr{(Entries.Count == 1 ? "y" : "ies")} as Markdown.";
+            var tasks = Markdown.Split('\n').Count(l => l.StartsWith("- "));
+            Status = $"Copied {tasks} task{(tasks == 1 ? "" : "s")} and {Entries.Count} entr{(Entries.Count == 1 ? "y" : "ies")} as Markdown.";
         }
         else
         {
