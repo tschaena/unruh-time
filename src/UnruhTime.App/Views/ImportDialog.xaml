@@ -4,20 +4,20 @@
         Title="Import tasks" Width="520" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False" AllowDrop="True"
         WindowStartupLocation="CenterOwner">
-    <StackPanel Margin="20">
+    <StackPanel Margin="24">
         <DockPanel>
             <Button DockPanel.Dock="Right" Content="Open file…" Margin="8,0,0,0" Click="OpenFile_Click"
                     ToolTip="Import a JSON or CSV file (or drop it on this window)" />
             <Button DockPanel.Dock="Right" Content="Paste" Click="Paste_Click"
                     ToolTip="Read the task list from the clipboard (Ctrl+V)" />
-            <TextBlock x:Name="SourceText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.7" />
+            <TextBlock x:Name="SourceText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </DockPanel>
 
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,12,0,0" Visibility="Collapsed" />
 
         <StackPanel x:Name="PreviewPanel" Margin="0,16,0,0" Visibility="Collapsed">
-            <TextBlock x:Name="PhaseText" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+            <TextBlock x:Name="PhaseText" FontWeight="SemiBold" FontSize="{StaticResource BodyFontSize}" TextWrapping="Wrap" />
             <Border Margin="0,8,0,0" Padding="4" CornerRadius="4" BorderThickness="1"
                     BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                 <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
@@ -33,21 +33,21 @@
                                     <TextBlock Text="{Binding Mark}" FontWeight="SemiBold" />
                                     <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                                                ToolTip="{Binding Description}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" Margin="12,0,0,0" Opacity="0.7" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Detail}" Margin="12,0,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
             </Border>
-            <TextBlock x:Name="SummaryText" Margin="0,6,0,0" Opacity="0.7" />
+            <TextBlock x:Name="SummaryText" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <CheckBox x:Name="DefaultBox" Content="Make it the default phase (new tasks go there)"
                       Margin="0,12,0,0" Checked="Options_Changed" Unchecked="Options_Changed" />
             <CheckBox x:Name="CloseBox" Margin="0,8,0,0" Checked="Options_Changed" Unchecked="Options_Changed"
                       ToolTip="Archive it: hidden from the task picker, its report stays available" />
         </StackPanel>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
             <Button x:Name="ImportButton" Content="Import" MinWidth="88" IsDefault="True" IsEnabled="False"
                     Click="Import_Click" Style="{DynamicResource AccentButtonStyle}" />
             <Button Content="Cancel" MinWidth="88" IsCancel="True" Margin="8,0,0,0" />

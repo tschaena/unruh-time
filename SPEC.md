@@ -103,6 +103,10 @@ Status: **draft v1**, for review before implementation.
   keep seconds.
 - Colours follow the Fluent theme (light / dark): success colour for running,
   critical colour for over plan and errors.
+- Design basics (App.xaml): font sizes only from the Fluent type ramp
+  (caption 12, body 14, body large 18, subtitle 20, title 28; icons 10 / 12 /
+  14); spacing on a 4 px grid (4, 8, 12, 16, 24); secondary text (hints,
+  details, placeholders) uses the theme's secondary text colour, not opacity.
 - Start/stop by double-click, `Enter` or the small play / stop button at the
   start of the row; context menu for task actions (3.5).
 - Filter: show / hide done tasks. Search box.

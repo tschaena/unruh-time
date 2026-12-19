@@ -6,24 +6,24 @@
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <Style x:Key="Option" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
-            <Setter Property="Margin" Value="0,10,0,0" />
+            <Setter Property="Margin" Value="0,12,0,0" />
             <Setter Property="GroupName" Value="Action" />
         </Style>
         <Style x:Key="Explain" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </Window.Resources>
 
-    <StackPanel Margin="20">
-        <TextBlock x:Name="HeadlineText" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+    <StackPanel Margin="24">
+        <TextBlock x:Name="HeadlineText" FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold" TextWrapping="Wrap"
                    FontFamily="Segoe UI Variable Display, Segoe UI" />
-        <TextBlock x:Name="PeriodText" FontSize="28" FontWeight="SemiBold" Margin="0,6,0,0"
+        <TextBlock x:Name="PeriodText" FontSize="{StaticResource TitleFontSize}" FontWeight="SemiBold" Margin="0,8,0,0"
                    FontFamily="Segoe UI Variable Display, Segoe UI" />
         <TextBlock x:Name="DetailText" Style="{StaticResource Explain}" Margin="0,2,0,0" />
 
-        <TextBlock Text="What should happen with this time?" Margin="0,18,0,0" FontWeight="SemiBold" />
+        <TextBlock Text="What should happen with this time?" Margin="0,16,0,0" FontWeight="SemiBold" />
 
         <RadioButton x:Name="KeepOption" Style="{StaticResource Option}" Checked="Option_Changed">
             <StackPanel>
@@ -45,14 +45,14 @@
         </RadioButton>
         <ComboBox x:Name="TaskBox" IsEditable="True" IsTextSearchEnabled="True" Margin="28,8,0,0"
                   IsEnabled="{Binding IsChecked, ElementName=AssignOption}" GotKeyboardFocus="TaskBox_GotFocus" />
-        <TextBlock x:Name="TaskHint" Style="{StaticResource Explain}" FontSize="11" Margin="28,2,0,0" />
+        <TextBlock x:Name="TaskHint" Style="{StaticResource Explain}" FontSize="{StaticResource CaptionFontSize}" Margin="28,2,0,0" />
 
         <CheckBox x:Name="ResumeBox" IsChecked="True" Margin="0,16,0,0" />
 
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,12,0,0" Visibility="Collapsed" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
             <Button Content="OK" MinWidth="88" IsDefault="True" Click="Ok_Click"
                     Style="{DynamicResource AccentButtonStyle}" />
         </StackPanel>

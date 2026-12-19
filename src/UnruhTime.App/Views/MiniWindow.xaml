@@ -16,7 +16,7 @@
         <Grid.LayoutTransform>
             <ScaleTransform x:Name="Zoom" ScaleX="1" ScaleY="1" />
         </Grid.LayoutTransform>
-    <Border Margin="6" CornerRadius="8" Padding="10,6,6,6"
+    <Border Margin="8" CornerRadius="8" Padding="12,8,8,8"
             Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
             BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
             ToolTip="Drag to move · drag an edge to resize · Ctrl+wheel to zoom · double-click to open Unruh Time">
@@ -48,7 +48,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,10,0">
+            <Ellipse Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,12,0">
                 <Ellipse.Style>
                     <Style TargetType="Ellipse">
                         <Setter Property="Fill" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
@@ -63,14 +63,14 @@
 
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Text="{Binding TaskName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.6" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Detail}" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
-            <TextBlock Grid.Column="2" Text="{Binding Elapsed}" FontSize="15" VerticalAlignment="Center" Margin="8,0" />
+            <TextBlock Grid.Column="2" Text="{Binding Elapsed}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center" Margin="8,0" />
 
             <Button x:Name="LogButton" Grid.Column="3" Command="{Binding QuickLogCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0"
                     ToolTip="Log entry: write down what you did (Enter adds, Esc closes)">
-                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE70F;" />
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE70F;" />
             </Button>
             <!-- quick log: one text field right below the pen button -->
             <Popup x:Name="QuickLogPopup" Grid.Column="3" PlacementTarget="{Binding ElementName=LogButton}" Placement="Bottom"
@@ -82,7 +82,7 @@
                     <Grid Width="300">
                         <TextBox x:Name="QuickLogBox" Text="{Binding QuickLogText, UpdateSourceTrigger=PropertyChanged}"
                                  PreviewKeyDown="QuickLogBox_PreviewKeyDown" />
-                        <TextBlock Text="{Binding QuickLogHint}" IsHitTestVisible="False" Opacity="0.5" Margin="12,0,8,0"
+                        <TextBlock Text="{Binding QuickLogHint}" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="12,0,8,0"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -99,7 +99,7 @@
                 </Border>
             </Popup>
             <Button Grid.Column="4" Command="{Binding StartStopCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0">
-                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Text" Value="&#xE768;" />
@@ -116,7 +116,7 @@
             </Button>
             <Button Grid.Column="5" Command="{Binding SwitchCommand}" Width="32" Height="30" Padding="0"
                     ToolTip="{Binding HotkeyText, StringFormat='Switch or create task ({0})'}">
-                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE8AB;" />
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE8AB;" />
             </Button>
         </Grid>
     </Border>

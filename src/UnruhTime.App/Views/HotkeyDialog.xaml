@@ -4,13 +4,13 @@
         Title="Task picker hotkey" Width="420" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         WindowStartupLocation="CenterOwner">
-    <StackPanel Margin="20">
+    <StackPanel Margin="24">
         <TextBlock TextWrapping="Wrap" Margin="0,0,0,12"
                    Text="Click the box and press the new key combination (with Ctrl, Alt or Win)." />
-        <TextBox x:Name="KeyBox" IsReadOnly="True" FontSize="16" HorizontalContentAlignment="Center"
+        <TextBox x:Name="KeyBox" IsReadOnly="True" FontSize="{StaticResource BodyLargeFontSize}" HorizontalContentAlignment="Center"
                  IsReadOnlyCaretVisible="False" PreviewKeyDown="KeyBox_PreviewKeyDown" />
-        <TextBlock x:Name="StatusText" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap" Opacity="0.7" />
-        <DockPanel Margin="0,20,0,0" LastChildFill="False">
+        <TextBlock x:Name="StatusText" Margin="0,8,0,0" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <DockPanel Margin="0,24,0,0" LastChildFill="False">
             <Button Content="Reset to Ctrl+Alt+G" Click="Reset_Click" />
             <Button DockPanel.Dock="Right" Content="Cancel" MinWidth="88" IsCancel="True" Margin="8,0,0,0" />
             <Button DockPanel.Dock="Right" x:Name="SaveButton" Content="Save" MinWidth="88" Click="Save_Click"

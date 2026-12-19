@@ -18,12 +18,12 @@
         </Border.Effect>
         <StackPanel>
             <DockPanel Margin="0,0,0,8">
-                <TextBlock DockPanel.Dock="Right" Text="{Binding RunningText}" Opacity="0.6" FontSize="12"
+                <TextBlock DockPanel.Dock="Right" Text="{Binding RunningText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="{StaticResource CaptionFontSize}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="260" />
                 <TextBlock Text="Switch task" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
 
-            <TextBox x:Name="InputBox" FontSize="16"
+            <TextBox x:Name="InputBox" FontSize="{StaticResource BodyLargeFontSize}"
                      Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
                      PreviewKeyDown="InputBox_PreviewKeyDown" />
 
@@ -54,7 +54,7 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.6" TextTrimming="CharacterEllipsis">
+                            <TextBlock Text="{Binding Detail}" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Style.Triggers>
@@ -70,14 +70,13 @@
                 </ListBox.ItemTemplate>
             </ListBox>
 
-            <TextBlock Text="{Binding Hint}" Margin="2,8,0,0" FontSize="11" TextWrapping="Wrap">
+            <TextBlock Text="{Binding Hint}" Margin="2,8,0,0" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
-                        <Setter Property="Opacity" Value="0.6" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding HintIsError}" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-                                <Setter Property="Opacity" Value="1" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

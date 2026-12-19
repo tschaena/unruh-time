@@ -4,13 +4,13 @@
         Title="Log entry" Width="480" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
-    <StackPanel Margin="20">
+    <StackPanel Margin="24">
         <TextBlock Text="What did you do?" Margin="0,0,0,4" />
-        <TextBox x:Name="EntryBox" FontSize="14" />
+        <TextBox x:Name="EntryBox" FontSize="{StaticResource BodyFontSize}" />
 
         <TextBlock Text="Task" Margin="0,12,0,4" />
         <ComboBox x:Name="TaskBox" IsEditable="True" IsTextSearchEnabled="True" />
-        <TextBlock x:Name="TaskHint" FontSize="11" Opacity="0.6" Margin="0,2,0,0" />
+        <TextBlock x:Name="TaskHint" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
 
         <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
@@ -32,7 +32,7 @@
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,12,0,0" Visibility="Collapsed" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
             <Button x:Name="SaveButton" Content="Save" MinWidth="88" IsDefault="True" Click="Save_Click"
                     Style="{DynamicResource AccentButtonStyle}" />
             <Button Content="Cancel" MinWidth="88" IsCancel="True" Margin="8,0,0,0" />

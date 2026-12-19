@@ -4,13 +4,13 @@
         Title="Task" Width="440" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
-    <StackPanel Margin="20">
+    <StackPanel Margin="24">
         <TextBlock Text="Name" Margin="0,0,0,4" />
         <TextBox x:Name="NameBox" />
 
         <TextBlock Text="Planned time" Margin="0,12,0,4" />
         <TextBox x:Name="PlannedBox" ToolTip="e.g. 2h30m, 90m, 1:30 or 1.5 (hours); empty = not planned" />
-        <TextBlock Text="e.g. 2h30m, 90m, 1:30 or 1.5 — leave empty if not planned" FontSize="11" Opacity="0.6" Margin="0,2,0,0" />
+        <TextBlock Text="e.g. 2h30m, 90m, 1:30 or 1.5 — leave empty if not planned" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
 
         <TextBlock Text="Description" Margin="0,12,0,4" />
         <TextBox x:Name="DescriptionBox" AcceptsReturn="True" TextWrapping="Wrap" Height="64"
@@ -20,7 +20,7 @@
         <TextBox x:Name="JournalLinkBox"
                  ToolTip="Note name used for this task in the copied log book, e.g. Project Alpha → [[Project Alpha]]" />
         <TextBlock Text="Optional note name for the log book, e.g. Project Alpha → [[Project Alpha]]; empty = task name"
-                   FontSize="11" Opacity="0.6" Margin="0,2,0,0" TextWrapping="Wrap" />
+                   FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
 
         <StackPanel x:Name="StatePanel" Margin="0,12,0,0">
             <TextBlock Text="Status" Margin="0,0,0,4" />
@@ -32,7 +32,7 @@
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,12,0,0" Visibility="Collapsed" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
             <Button Content="OK" MinWidth="88" IsDefault="True" Click="Ok_Click"
                     Style="{DynamicResource AccentButtonStyle}" />
             <Button Content="Cancel" MinWidth="88" IsCancel="True" Margin="8,0,0,0" />

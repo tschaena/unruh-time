@@ -1,8 +1,23 @@
 ﻿<Application x:Class="UnruhTime.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              ThemeMode="System"
              ShutdownMode="OnExplicitShutdown">
     <!-- Colours come from the Fluent theme (light / dark): SystemFillColorSuccessBrush for running,
-         SystemFillColorCriticalBrush for over plan and errors. -->
+         SystemFillColorCriticalBrush for over plan and errors, TextFillColorSecondaryBrush for secondary
+         text (hints, details, placeholders) instead of lowering the opacity.
+         Spacing follows a 4 px grid (4, 8, 12, 16, 24). -->
+    <Application.Resources>
+        <!-- Type ramp (Fluent): use these instead of literal font sizes -->
+        <sys:Double x:Key="CaptionFontSize">12</sys:Double>
+        <sys:Double x:Key="BodyFontSize">14</sys:Double>
+        <sys:Double x:Key="BodyLargeFontSize">18</sys:Double>
+        <sys:Double x:Key="SubtitleFontSize">20</sys:Double>
+        <sys:Double x:Key="TitleFontSize">28</sys:Double>
+        <!-- Icon sizes (Segoe Fluent Icons) -->
+        <sys:Double x:Key="IconFontSize">14</sys:Double>
+        <sys:Double x:Key="SmallIconFontSize">12</sys:Double>
+        <sys:Double x:Key="TinyIconFontSize">10</sys:Double>
+    </Application.Resources>
 </Application>

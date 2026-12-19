@@ -6,11 +6,11 @@
         WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
         <Style x:Key="PartCard" TargetType="Border">
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Padding" Value="16,12" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
@@ -18,27 +18,27 @@
         </Style>
     </Window.Resources>
 
-    <StackPanel Margin="20">
-        <TextBlock x:Name="SliceText" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+    <StackPanel Margin="24">
+        <TextBlock x:Name="SliceText" FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
         <TextBlock x:Name="RangeText" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
 
         <!-- the two parts as a bar, with the slider below -->
-        <Grid x:Name="Bar" Height="26" Margin="11,18,11,0">
+        <Grid x:Name="Bar" Height="26" Margin="11,16,11,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="BeforeColumn" Width="*" />
                 <ColumnDefinition Width="2" />
                 <ColumnDefinition x:Name="AfterColumn" Width="*" />
             </Grid.ColumnDefinitions>
             <Border x:Name="BeforeBar" CornerRadius="4,0,0,4">
-                <TextBlock x:Name="BeforeBarText" Foreground="White" FontWeight="SemiBold" FontSize="12"
-                           VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="6,0" />
+                <TextBlock x:Name="BeforeBarText" Foreground="White" FontWeight="SemiBold" FontSize="{StaticResource CaptionFontSize}"
+                           VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0" />
             </Border>
             <Border x:Name="AfterBar" Grid.Column="2" CornerRadius="0,4,4,0">
-                <TextBlock x:Name="AfterBarText" Foreground="White" FontWeight="SemiBold" FontSize="12"
-                           VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="6,0" />
+                <TextBlock x:Name="AfterBarText" Foreground="White" FontWeight="SemiBold" FontSize="{StaticResource CaptionFontSize}"
+                           VerticalAlignment="Center" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="8,0" />
             </Border>
         </Grid>
-        <Slider x:Name="SplitSlider" Margin="0,6,0,0" SmallChange="60" LargeChange="900"
+        <Slider x:Name="SplitSlider" Margin="0,8,0,0" SmallChange="60" LargeChange="900"
                 ValueChanged="SplitSlider_ValueChanged"
                 ToolTip="Drag to where you actually switched. Arrow keys: 1 min, Page Up/Down: 15 min." />
         <Grid Margin="0,2,0,0">
@@ -52,7 +52,7 @@
         </Grid>
 
         <!-- the two parts -->
-        <Grid Margin="0,18,0,0">
+        <Grid Margin="0,16,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
@@ -62,7 +62,7 @@
                 <StackPanel>
                     <TextBlock Text="BEFORE" Style="{StaticResource Label}" />
                     <TextBlock x:Name="BeforeTime" Margin="0,2,0,0" />
-                    <TextBlock x:Name="BeforeDuration" FontSize="20" FontWeight="SemiBold"
+                    <TextBlock x:Name="BeforeDuration" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
                                FontFamily="Segoe UI Variable Display, Segoe UI" />
                     <ComboBox x:Name="BeforeTask" IsEditable="True" IsTextSearchEnabled="True" Margin="0,8,0,0"
                               SelectionChanged="Task_Changed" KeyUp="Task_KeyUp" />
@@ -72,19 +72,19 @@
                 <StackPanel>
                     <TextBlock Text="AFTER" Style="{StaticResource Label}" />
                     <TextBlock x:Name="AfterTime" Margin="0,2,0,0" />
-                    <TextBlock x:Name="AfterDuration" FontSize="20" FontWeight="SemiBold"
+                    <TextBlock x:Name="AfterDuration" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
                                FontFamily="Segoe UI Variable Display, Segoe UI" />
                     <ComboBox x:Name="AfterTask" IsEditable="True" IsTextSearchEnabled="True" Margin="0,8,0,0"
                               SelectionChanged="Task_Changed" KeyUp="Task_KeyUp" />
                 </StackPanel>
             </Border>
         </Grid>
-        <TextBlock x:Name="TaskHint" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+        <TextBlock x:Name="TaskHint" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,12,0,0" Visibility="Collapsed" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
             <Button Content="Split" MinWidth="88" IsDefault="True" Click="Split_Click"
                     Style="{DynamicResource AccentButtonStyle}" />
             <Button Content="Cancel" MinWidth="88" IsCancel="True" Margin="8,0,0,0" />

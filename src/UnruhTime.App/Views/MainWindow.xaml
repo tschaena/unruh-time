@@ -146,18 +146,18 @@
                         </Style>
                     </Ellipse.Style>
                 </Ellipse>
-                <TextBlock Grid.Column="1" Text="{Binding RunningText}" FontSize="18" FontWeight="SemiBold"
+                <TextBlock Grid.Column="1" Text="{Binding RunningText}" FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="2" Text="{Binding RunningElapsed}" FontSize="18" Margin="16,0"
+                <TextBlock Grid.Column="2" Text="{Binding RunningElapsed}" FontSize="{StaticResource BodyLargeFontSize}" Margin="16,0"
                            FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center" />
                 <Button Grid.Column="3" Content="Stop" MinWidth="80" Command="{Binding StopCommand}" />
                 <Button Grid.Column="4" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding ToggleMiniCommand}"
                         ToolTip="Show / hide the mini window">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE8A7;" />
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IconFontSize}" Text="&#xE8A7;" />
                 </Button>
                 <Button Grid.Column="5" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding OpenSettingsCommand}"
                         ToolTip="Settings (Ctrl+,)">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE713;" />
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IconFontSize}" Text="&#xE713;" />
                 </Button>
             </Grid>
         </Border>
@@ -180,9 +180,9 @@
                     <DockPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,12,0,8">
                         <ComboBox DockPanel.Dock="Left" ItemsSource="{Binding Phases}" SelectedItem="{Binding SelectedPhase}"
                                   DisplayMemberPath="Display" Width="190" ToolTip="Phase" AutomationProperties.Name="Phase" />
-                        <Button DockPanel.Dock="Left" Margin="6,0,0,0" Padding="8,5" Click="PhaseMenu_Click" ToolTip="Phase actions"
+                        <Button DockPanel.Dock="Left" Margin="8,0,0,0" Padding="8,5" Click="PhaseMenu_Click" ToolTip="Phase actions"
                                 AutomationProperties.Name="Phase actions">
-                            <TextBlock Text="&#xE712;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" />
+                            <TextBlock Text="&#xE712;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IconFontSize}" />
                             <Button.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="New phase…" Command="{Binding NewPhaseCommand}" />
@@ -207,22 +207,22 @@
                         <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding NewTaskCommand}"
                                 Style="{DynamicResource AccentButtonStyle}" ToolTip="New task (Ctrl+N)">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" FontSize="12"
-                                           VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" FontSize="{StaticResource SmallIconFontSize}"
+                                           VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBlock Text="New task" />
                             </StackPanel>
                         </Button>
                         <ToggleButton DockPanel.Dock="Right" Margin="8,0,0,0" Padding="9,5"
                                       IsChecked="{Binding IsSlicesPanelOpen}" AutomationProperties.Name="Time slices panel"
                                       ToolTip="Time slices of the selected task beside the list (Ctrl+T)">
-                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE823;" FontSize="14"
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE823;" FontSize="{StaticResource IconFontSize}"
                                        VerticalAlignment="Center" />
                         </ToggleButton>
                         <CheckBox DockPanel.Dock="Right" Content="Show done" IsChecked="{Binding ShowDone}" Margin="12,0,0,0" MinWidth="0" />
                         <Grid Margin="12,0,0,0" MinWidth="120">
                             <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Search tasks (Ctrl+F)" />
-                            <TextBlock Text="Search…  (Ctrl+F)" IsHitTestVisible="False" Opacity="0.5"
+                            <TextBlock Text="Search…  (Ctrl+F)" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -308,7 +308,7 @@
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="Normal" />
+                                                <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource CaptionFontSize}" FontWeight="Normal" />
                                             </Border>
                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         </DockPanel>
@@ -333,7 +333,7 @@
                                                 <TextBlock Text="{Binding TimeText}" />
                                             </StackPanel>
                                             <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Height="3" MinHeight="3"
-                                                         VerticalAlignment="Bottom" Margin="0,0,0,3">
+                                                         VerticalAlignment="Bottom" Margin="0,0,0,4">
                                                 <ProgressBar.Style>
                                                     <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
                                                         <Style.Triggers>
@@ -362,7 +362,7 @@
                     <DockPanel Grid.Row="3" Margin="0,8,0,0">
                         <TextBlock DockPanel.Dock="Left" Text="{Binding TotalsText}" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding DatabasePath}" ToolTip="{Binding DatabasePath}" Opacity="0.5" FontSize="11"
+                        <TextBlock Text="{Binding DatabasePath}" ToolTip="{Binding DatabasePath}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="{StaticResource CaptionFontSize}"
                                    Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" MaxWidth="360" />
                     </DockPanel>
@@ -376,7 +376,7 @@
                         <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,0,0"
                                 Width="28" Height="28" Padding="0" Background="Transparent" BorderThickness="0"
                                 Command="{Binding ToggleSlicesPanelCommand}" ToolTip="Close the time slices (Ctrl+T)">
-                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Text="&#xE711;" />
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource TinyIconFontSize}" Text="&#xE711;" />
                         </Button>
                     </Grid>
                 </Grid>

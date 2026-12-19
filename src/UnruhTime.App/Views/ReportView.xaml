@@ -11,22 +11,28 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style x:Key="StatLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
         <Style x:Key="StatValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontSize" Value="{StaticResource SubtitleFontSize}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
         </Style>
         <Style x:Key="StatCard" TargetType="Border">
-            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Padding" Value="16,12" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         </Style>
-        <Style x:Key="Right" TargetType="TextBlock">
+        <!-- grid cell text, vertically centred in the row -->
+        <Style x:Key="Cell" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="Right" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="Margin" Value="0,0,12,0" />
         </Style>
@@ -51,9 +57,9 @@
             <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Click="Export_Click">
                 <Button.Content>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEDE1;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEDE1;" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="Export" />
-                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="{StaticResource TinyIconFontSize}" VerticalAlignment="Center" Margin="8,0,0,0" />
                     </StackPanel>
                 </Button.Content>
                 <Button.ContextMenu>
@@ -69,7 +75,7 @@
         </DockPanel>
 
         <!-- figures -->
-        <Grid Grid.Row="1" Margin="0,14,0,0">
+        <Grid Grid.Row="1" Margin="0,16,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="10" />
@@ -110,14 +116,14 @@
             <Border Grid.Column="6" Style="{StaticResource StatCard}">
                 <StackPanel>
                     <TextBlock Text="{Binding SubHeading}" Style="{StaticResource StatLabel}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding PercentText}" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0" />
-                    <TextBlock Text="{Binding OverText}" Style="{StaticResource StatLabel}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding PercentText}" FontSize="{StaticResource BodyLargeFontSize}" FontWeight="SemiBold" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding OverText}" Style="{StaticResource StatLabel}" FontSize="{StaticResource CaptionFontSize}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
         </Grid>
 
         <!-- per task -->
-        <DataGrid Grid.Row="2" Margin="0,14,0,0" ItemsSource="{Binding Lines}"
+        <DataGrid Grid.Row="2" Margin="0,16,0,0" ItemsSource="{Binding Lines}"
                   AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                   CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
                   HeadersVisibility="Column" GridLinesVisibility="None"
@@ -132,7 +138,7 @@
                 </Style>
             </DataGrid.RowStyle>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Task" Binding="{Binding Name}" Width="2*" MinWidth="180" />
+                <DataGridTextColumn Header="Task" Binding="{Binding Name}" Width="2*" MinWidth="180" ElementStyle="{StaticResource Cell}" />
                 <DataGridTextColumn Header="Planned" Binding="{Binding PlannedText}" SortMemberPath="PlannedHours" Width="96"
                                     ElementStyle="{StaticResource Right}" />
                 <DataGridTextColumn Header="Actual" Binding="{Binding ActualText}" SortMemberPath="ActualHours" Width="96"
@@ -159,7 +165,7 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="72" />
+                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="72" ElementStyle="{StaticResource Cell}" />
             </DataGrid.Columns>
         </DataGrid>
 
@@ -167,7 +173,7 @@
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-        <TextBlock Grid.Row="3" Margin="0,8,0,0" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+        <TextBlock Grid.Row="3" Margin="0,8,0,0" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    Text="Bar: actual time (red beyond the plan), the mark is the planned time. Click a column header to sort." />
     </Grid>
 </UserControl>

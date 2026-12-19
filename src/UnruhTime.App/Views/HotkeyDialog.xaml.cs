@@ -97,12 +97,10 @@ public partial class HotkeyDialog : Window
         if (error)
         {
             StatusText.Foreground = (System.Windows.Media.Brush)FindResource("SystemFillColorCriticalBrush");
-            StatusText.Opacity = 1;
         }
         else
         {
-            StatusText.ClearValue(ForegroundProperty);
-            StatusText.Opacity = 0.7;
+            StatusText.SetResourceReference(ForegroundProperty, "TextFillColorSecondaryBrush");
         }
     }
 }
