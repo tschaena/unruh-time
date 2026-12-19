@@ -13,7 +13,7 @@
             <TextBlock x:Name="SourceText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.7" />
         </DockPanel>
 
-        <TextBlock x:Name="ErrorText" Foreground="{StaticResource OverPlanBrush}" TextWrapping="Wrap"
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,12,0,0" Visibility="Collapsed" />
 
         <StackPanel x:Name="PreviewPanel" Margin="0,16,0,0" Visibility="Collapsed">

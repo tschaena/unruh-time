@@ -3,8 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ThemeMode="System"
              ShutdownMode="OnExplicitShutdown">
-    <Application.Resources>
-        <SolidColorBrush x:Key="OverPlanBrush" Color="#D13438" />
-        <SolidColorBrush x:Key="RunningBrush" Color="#0F7B0F" />
-    </Application.Resources>
+    <!-- Colours come from the Fluent theme (light / dark): SystemFillColorSuccessBrush for running,
+         SystemFillColorCriticalBrush for over plan and errors. -->
 </Application>

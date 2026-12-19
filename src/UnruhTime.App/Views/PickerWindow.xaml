@@ -76,7 +76,7 @@
                         <Setter Property="Opacity" Value="0.6" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding HintIsError}" Value="True">
-                                <Setter Property="Foreground" Value="{StaticResource OverPlanBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                 <Setter Property="Opacity" Value="1" />
                             </DataTrigger>
                         </Style.Triggers>

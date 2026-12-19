@@ -139,7 +139,7 @@ public sealed class DayTimeline : FrameworkElement
         if (Now is { } now && Hours(now) is var nh && nh >= range.FromHour && nh <= range.ToHour)
         {
             var x = X(nh, range);
-            var pen = new Pen((Brush)TryFindResource("OverPlanBrush") ?? Brushes.Red, 2);
+            var pen = new Pen((Brush)TryFindResource("SystemFillColorCriticalBrush") ?? Brushes.Red, 2);
             dc.DrawLine(pen, new Point(x, BarTop - 3), new Point(x, BarTop + BarHeight + 3));
         }
     }

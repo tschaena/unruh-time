@@ -54,7 +54,7 @@
                         <Setter Property="Fill" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                <Setter Property="Fill" Value="{StaticResource RunningBrush}" />
+                                <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

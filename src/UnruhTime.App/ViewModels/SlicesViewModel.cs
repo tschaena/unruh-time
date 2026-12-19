@@ -81,7 +81,7 @@ public sealed partial class SliceRow : ObservableObject
 
     public string TimeText => IsLoose
         ? "no slice"
-        : $"{Local(Start):HH:mm:ss} – {(End is { } e ? Local(e).ToString("HH:mm:ss") : "now")}";
+        : $"{Local(Start):HH:mm} – {(End is { } e ? Local(e).ToString("HH:mm") : "now")}";
 
     [ObservableProperty]
     public partial string DurationText { get; private set; } = string.Empty;
@@ -127,7 +127,7 @@ public sealed partial class SliceRow : ObservableObject
         }
 
         Duration = (End ?? now) - Start;
-        DurationText = Core.Duration.FormatHms(Duration);
+        DurationText = Core.Duration.FormatHmDisplay(Duration);
     }
 
     private DateTimeOffset Local(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, _zone);
@@ -483,8 +483,8 @@ public sealed partial class SlicesViewModel : ObservableObject
         }
 
         var gaps = Rows.Where(r => r.IsGap).Aggregate(TimeSpan.Zero, (sum, r) => sum + r.Duration);
-        TrackedText = Duration.FormatHms(tracked);
-        GapsText = Duration.FormatHms(gaps);
+        TrackedText = Duration.FormatHmDisplay(tracked);
+        GapsText = Duration.FormatHmDisplay(gaps);
         CountText = slices.Count.ToString();
     }
 
@@ -591,8 +591,8 @@ public sealed partial class SlicesViewModel : ObservableObject
         var rows = _selection.Where(r => r.IsSlice).ToList();
         var total = rows.Aggregate(TimeSpan.Zero, (sum, r) => sum + r.Duration);
         var text = rows.Count == 1
-            ? $"Delete this slice of '{rows[0].TaskName}' ({rows[0].TimeText}, {Duration.FormatHms(total)})?"
-            : $"Delete these {rows.Count} slices ({Duration.FormatHms(total)} in total)?";
+            ? $"Delete this slice of '{rows[0].TaskName}' ({rows[0].TimeText}, {Duration.FormatHmDisplay(total)})?"
+            : $"Delete these {rows.Count} slices ({Duration.FormatHmDisplay(total)} in total)?";
         if (rows.Any(r => r.HasEntries))
         {
             text += "\n\nTheir log entries are kept, without a slice.";

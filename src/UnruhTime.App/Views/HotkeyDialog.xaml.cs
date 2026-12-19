@@ -96,7 +96,7 @@ public partial class HotkeyDialog : Window
         StatusText.Text = text;
         if (error)
         {
-            StatusText.Foreground = (System.Windows.Media.Brush)FindResource("OverPlanBrush");
+            StatusText.Foreground = (System.Windows.Media.Brush)FindResource("SystemFillColorCriticalBrush");
             StatusText.Opacity = 1;
         }
         else

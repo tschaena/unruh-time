@@ -89,7 +89,12 @@ Status: **draft v1**, for review before implementation.
   dragging the splitter; open state and width are remembered. Settings: gear button or
   `Ctrl+,`.
 - Running task is highlighted; elapsed time updates live.
-- Durations and times are shown with seconds (`h:mm:ss`, `HH:mm:ss`).
+- Seconds only where time runs: the elapsed time of the running slice (header,
+  mini window) is `h:mm:ss`; everything else is `h:mm` / `HH:mm` (a duration
+  under half a minute shows as `<0:01`). Dialogs that edit times (slice, split)
+  keep seconds.
+- Colours follow the Fluent theme (light / dark): success colour for running,
+  critical colour for over plan and errors.
 - Start/stop by double-click, `Enter` or the small play / stop button at the
   start of the row; context menu for task actions (3.5).
 - Filter: show / hide done tasks. Search box.
@@ -214,7 +219,7 @@ Status: **draft v1**, for review before implementation.
   table with task, planned, actual, difference, %, a bar "actual vs.
   planned" (red beyond the plan, mark = planned) and status; sortable.
 - Unplanned tasks (no estimate) are listed with actual only.
-- Durations shown as `h:mm:ss` or decimal hours (checkbox, remembered).
+- Durations shown as `h:mm` or decimal hours (checkbox, remembered).
 - Export from the report view to CSV / JSON (same format as the CLI):
   tasks or time slices.
 

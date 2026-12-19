@@ -30,9 +30,9 @@ public sealed partial class TaskRow : ObservableObject
 
     public string StatusText => Task.State.ToString().ToLowerInvariant();
 
-    public string PlannedText => Task.Planned is { } p ? Duration.FormatHms(p) : "–";
+    public string PlannedText => Task.Planned is { } p ? Duration.FormatHmDisplay(p) : "–";
 
-    public string ActualText => Duration.FormatHms(_actual);
+    public string ActualText => Duration.FormatHmDisplay(_actual);
 
     public string DiffText => Task.Planned is { } p ? Signed(_actual - p) : string.Empty;
 
@@ -70,5 +70,5 @@ public sealed partial class TaskRow : ObservableObject
     }
 
     private static string Signed(TimeSpan value)
-        => value > TimeSpan.Zero ? "+" + Duration.FormatHms(value) : Duration.FormatHms(value);
+        => value > TimeSpan.Zero ? "+" + Duration.FormatHmDisplay(value) : Duration.FormatHmDisplay(value);
 }

@@ -47,4 +47,14 @@ public class DurationTests
         Assert.Equal("3h", Duration.FormatShort(TimeSpan.FromHours(3)));
         Assert.Equal("45m", Duration.FormatShort(TimeSpan.FromMinutes(45)));
     }
+
+    [Theory]
+    [InlineData(0, "0:00")]
+    [InlineData(20, "<0:01")]
+    [InlineData(-20, "-<0:01")]
+    [InlineData(30, "0:01")]
+    [InlineData(3 * 3600 + 29 * 60 + 40, "3:30")]
+    [InlineData(-90 * 60, "-1:30")]
+    public void FormatsForDisplayWithoutSeconds(int seconds, string expected)
+        => Assert.Equal(expected, Duration.FormatHmDisplay(TimeSpan.FromSeconds(seconds)));
 }

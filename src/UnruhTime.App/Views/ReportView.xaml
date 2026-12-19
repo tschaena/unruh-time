@@ -99,7 +99,7 @@
                             <Style TargetType="TextBlock" BasedOn="{StaticResource StatValue}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsOver}" Value="True">
-                                        <Setter Property="Foreground" Value="{StaticResource OverPlanBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -142,7 +142,7 @@
                         <Style TargetType="TextBlock" BasedOn="{StaticResource Right}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsOver}" Value="True">
-                                    <Setter Property="Foreground" Value="{StaticResource OverPlanBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>

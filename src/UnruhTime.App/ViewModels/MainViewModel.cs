@@ -311,7 +311,7 @@ public sealed partial class MainViewModel : ObservableObject
         var actual = Tasks.Aggregate(TimeSpan.Zero, (sum, r) => sum + r.Actual);
         var diff = actual - planned;
         var sign = diff > TimeSpan.Zero ? "+" : string.Empty;
-        TotalsText = $"{Tasks.Count} tasks   ·   planned {Duration.FormatHms(planned)}   ·   actual {Duration.FormatHms(actual)}   ·   difference {sign}{Duration.FormatHms(diff)}";
+        TotalsText = $"{Tasks.Count} tasks   ·   planned {Duration.FormatHmDisplay(planned)}   ·   actual {Duration.FormatHmDisplay(actual)}   ·   difference {sign}{Duration.FormatHmDisplay(diff)}";
     }
 
     private bool FilterTask(object item)
@@ -496,7 +496,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var tracked = row.Actual > TimeSpan.Zero
-            ? $"\n\nThis also deletes {Duration.FormatHms(row.Actual)} of tracked time."
+            ? $"\n\nThis also deletes {Duration.FormatHmDisplay(row.Actual)} of tracked time."
             : string.Empty;
         var answer = MessageBox.Show(
             Owner,
@@ -621,7 +621,7 @@ public sealed partial class MainViewModel : ObservableObject
         var what = contents.TaskCount == 0
             ? "The phase has no tasks."
             : $"This also deletes its {contents.TaskCount} task{(contents.TaskCount == 1 ? "" : "s")}"
-                + (contents.Tracked > TimeSpan.Zero ? $" and {Duration.FormatHms(contents.Tracked)} of tracked time." : ".");
+                + (contents.Tracked > TimeSpan.Zero ? $" and {Duration.FormatHmDisplay(contents.Tracked)} of tracked time." : ".");
         var running = contents.HasRunning ? "\n\nA task of this phase is running; tracking stops." : string.Empty;
         var keep = item.Phase.State == PhaseState.Closed
             ? string.Empty

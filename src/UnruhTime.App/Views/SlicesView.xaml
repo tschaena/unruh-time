@@ -74,9 +74,9 @@
                             <TextBlock Text="{Binding PhaseText}" FontSize="11" />
                         </Border>
                         <Border Margin="8,0,0,0" Padding="6,0" CornerRadius="4" VerticalAlignment="Center"
-                                Background="{StaticResource RunningBrush}"
+                                Background="{DynamicResource SystemFillColorSuccessBrush}"
                                 Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="running" FontSize="11" Foreground="White" />
+                            <TextBlock Text="running" FontSize="11" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
                         </Border>
                     </StackPanel>
                     <TextBlock Text="{Binding Note}" Style="{StaticResource StatLabel}" FontSize="12" TextTrimming="CharacterEllipsis"

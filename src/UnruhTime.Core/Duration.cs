@@ -62,6 +62,18 @@ public static partial class Duration
         return $"{sign}{totalMinutes / 60}:{totalMinutes % 60:00}";
     }
 
+    /// <summary>
+    /// For display where time is not running: like <see cref="FormatHm"/>, but a duration that is not
+    /// zero and rounds to no minute shows as "&lt;0:01" instead of "0:00".
+    /// </summary>
+    public static string FormatHmDisplay(TimeSpan value)
+    {
+        var text = FormatHm(value);
+        return value != TimeSpan.Zero && Math.Abs(value.TotalMinutes) < 0.5
+            ? (value < TimeSpan.Zero ? "-<0:01" : "<0:01")
+            : text;
+    }
+
     /// <summary>"2:05:09", "-0:30:00", "0:00:42".</summary>
     public static string FormatHms(TimeSpan value)
     {

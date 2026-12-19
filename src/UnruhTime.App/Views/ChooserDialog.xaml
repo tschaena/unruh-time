@@ -8,7 +8,7 @@
         <TextBlock x:Name="PromptText" TextWrapping="Wrap" Margin="0,0,0,8" />
         <ComboBox x:Name="Choice" IsTextSearchEnabled="True" />
         <TextBlock x:Name="HintText" FontSize="11" Opacity="0.6" Margin="0,4,0,0" TextWrapping="Wrap" />
-        <TextBlock x:Name="ErrorText" Foreground="{StaticResource OverPlanBrush}" TextWrapping="Wrap"
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,8,0,0" Visibility="Collapsed" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button x:Name="OkButton" Content="OK" MinWidth="88" IsDefault="True" Click="Ok_Click"

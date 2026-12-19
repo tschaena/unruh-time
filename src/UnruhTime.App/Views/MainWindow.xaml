@@ -30,48 +30,42 @@
     </Window.InputBindings>
 
     <Window.Resources>
-        <!-- Start / stop button of a task row: a small, flat rounded rectangle; filled green while running -->
+        <!-- Start / stop button of a task row: just an icon, no frame. Play appears when the row is hovered or
+             selected (the click area stays 28 px); a running task shows a green stop icon all the time. -->
         <Style x:Key="StartStopButton" TargetType="Button">
             <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="18" />
+            <Setter Property="Height" Value="28" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="ToolTip" Value="Start" />
+            <Setter Property="AutomationProperties.Name" Value="Start" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Box" CornerRadius="4" BorderThickness="1" Opacity="0.45"
-                                Background="Transparent"
-                                BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
-                            <Grid>
-                                <Path x:Name="PlayIcon" Data="M0,0 L6,3.5 L0,7 Z" Margin="1,0,0,0"
-                                      Fill="{DynamicResource TextFillColorPrimaryBrush}"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                <Rectangle x:Name="StopIcon" Width="6" Height="6" RadiusX="1" RadiusY="1" Fill="White"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
-                            </Grid>
-                        </Border>
+                        <Grid Background="Transparent">
+                            <TextBlock x:Name="Icon" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
-                                <Setter TargetName="Box" Property="Opacity" Value="1" />
+                                <Setter TargetName="Icon" Property="Opacity" Value="1" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
-                                <Setter TargetName="Box" Property="Opacity" Value="1" />
+                                <Setter TargetName="Icon" Property="Opacity" Value="1" />
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource RunningBrush}" />
-                                <Setter TargetName="PlayIcon" Property="Fill" Value="{StaticResource RunningBrush}" />
+                                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                <Setter TargetName="Box" Property="Opacity" Value="1" />
-                                <Setter TargetName="Box" Property="Background" Value="{StaticResource RunningBrush}" />
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource RunningBrush}" />
-                                <Setter TargetName="PlayIcon" Property="Visibility" Value="Collapsed" />
-                                <Setter TargetName="StopIcon" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Icon" Property="Text" Value="&#xE71A;" />
+                                <Setter TargetName="Icon" Property="Opacity" Value="1" />
+                                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                 <Setter Property="ToolTip" Value="Stop" />
+                                <Setter Property="AutomationProperties.Name" Value="Stop" />
                             </DataTrigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Box" Property="Opacity" Value="0.7" />
+                                <Setter TargetName="Icon" Property="Opacity" Value="0.6" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -137,7 +131,7 @@
                             <Setter Property="Fill" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                    <Setter Property="Fill" Value="{StaticResource RunningBrush}" />
+                                    <Setter Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -311,7 +305,7 @@
                                         <Setter Property="HorizontalAlignment" Value="Right" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsOver}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource OverPlanBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -329,7 +323,7 @@
                                                             <Setter Property="Visibility" Value="Hidden" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsOver}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource OverPlanBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>

@@ -49,7 +49,7 @@
 
         <CheckBox x:Name="ResumeBox" IsChecked="True" Margin="0,16,0,0" />
 
-        <TextBlock x:Name="ErrorText" Foreground="{StaticResource OverPlanBrush}" TextWrapping="Wrap"
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
                    Margin="0,12,0,0" Visibility="Collapsed" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">

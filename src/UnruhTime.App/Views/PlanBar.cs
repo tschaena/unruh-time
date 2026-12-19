@@ -43,7 +43,7 @@ public sealed class PlanBar : FrameworkElement
 
         var track = TryFindResource("ControlAltFillColorSecondaryBrush") as Brush ?? new SolidColorBrush(Color.FromArgb(0x18, 0x80, 0x80, 0x80));
         var accent = TryFindResource("AccentFillColorDefaultBrush") as Brush ?? Brushes.SteelBlue;
-        var over = TryFindResource("OverPlanBrush") as Brush ?? Brushes.IndianRed;
+        var over = TryFindResource("SystemFillColorCriticalBrush") as Brush ?? Brushes.IndianRed;
         var neutral = TryFindResource("TextFillColorTertiaryBrush") as Brush ?? Brushes.Gray;
         var marker = TryFindResource("TextFillColorPrimaryBrush") as Brush ?? Brushes.Black;
 
