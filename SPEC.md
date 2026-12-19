@@ -203,10 +203,29 @@ Status: **draft v1**, for review before implementation.
 - Export from the report view to CSV / JSON (same format as the CLI):
   tasks or time slices.
 
-### 3.8 Tray icon and settings
+### 3.8 Import of a plan (clipboard, file)
+- For handing over a plan from another tool, e.g. the planning sheet at the
+  end of a weekly planning: copy a task list (JSON or CSV, 4.1) and import it
+  in a few steps.
+- Opened with `Ctrl+Shift+V` in the main window, "Import tasks…" in the phase
+  menu (`⋯`) or the tray menu (reads the clipboard), or by dropping a `.json`
+  / `.csv` file on the main window. In the dialog: "Paste" (`Ctrl+V`), "Open
+  file…", or drop a file or text on it.
+- Preview before anything changes: target phase (new / existing / default),
+  the tasks marked new (+), updated (~, with the planned time before → after)
+  or unchanged (=), and the counts. Errors (invalid JSON, no task list in the
+  clipboard, closed phase as default) are shown in the dialog.
+- "Make it the default phase": checked if the file says `"default": true`,
+  the phase is new, or it already is the default (then fixed).
+- "Close the previous default phase 'X'": only when the phase becomes the
+  default; the choice is remembered.
+- Import runs in one transaction (same rules as `unruh import`); afterwards
+  the Tasks tab shows the imported phase.
+
+### 3.9 Tray icon and settings
 - Tray icon shows running/stopped state; tooltip = running task and time.
 - Menu: show main window, task picker, stop, day view, show/hide mini
-  window, change hotkey, detect absence, exit.
+  window, import tasks, change hotkey, detect absence, exit.
 - Left click on the tray icon opens the main window.
 - Closing the main window hides it to the tray (a one-time balloon explains
   this); the app ends only via "Exit". `--minimized` starts without the main
@@ -234,7 +253,7 @@ unruh phase reopen <name>
 unruh phase rename <old> <new>
 unruh phase delete <name> [--yes]   # --yes needed if it has tasks
 
-unruh import <file.json|file.csv> [--phase <name>] [--dry-run]
+unruh import <file.json|file.csv> [--phase <name>] [--default] [--close-previous] [--dry-run]
 unruh export [--phase <name>] [--format json|csv] [--slices] [-o <file>]
 unruh report [--phase <name>] [--format table|json|csv]
 
@@ -260,16 +279,22 @@ global option: --db <path>   (or environment variable UNRUH_DB)
 - Exit code ≠ 0 and a readable message on errors.
 - `import` is idempotent per task name: an existing task with the same name in
   the target phase is updated (planned, description), not duplicated.
-  `--dry-run` shows what would change.
+  `--dry-run` shows what would change. `--default` (or `"default": true` in
+  the JSON) makes the target phase the default phase; `--close-previous` then
+  closes the phase that was the default before. A closed phase cannot become
+  the default (reopen it first).
 
 ### 4.1 Import formats
 
 JSON (the `phase` block is optional; if given, the phase is created if missing
-and used as target unless `--phase` overrides it):
+and used as target unless `--phase` overrides it; `"default": true`, also
+allowed as `"phase": { "name": "…", "default": true }`, makes it the default
+phase):
 
 ```json
 {
   "phase": "Sprint 2027-01",
+  "default": true,
   "tasks": [
     { "name": "API auth", "planned": "6h", "description": "OAuth login" },
     { "name": "Settings page", "planned": "2h30m" }

@@ -117,5 +117,76 @@ public class ImportExportTests : IDisposable
         Assert.Contains("\"duration_hours\": 1.50", json);
     }
 
+    // ---- default phase / close previous ----------------------------------------------------
+
+    private const string WeekJson = """
+        { "phase": "Week 52", "default": true, "tasks": [ { "name": "Ops", "planned": "5h" } ] }
+        """;
+
+    [Fact]
+    public void JsonReadsDefaultFlagAtTopLevelOrInPhase()
+    {
+        Assert.True(ImportReader.ParseJson(WeekJson).MakeDefault);
+        Assert.True(ImportReader.ParseJson("""{ "phase": { "name": "W", "default": true }, "tasks": [] }""").MakeDefault);
+        Assert.False(ImportReader.ParseJson(Json).MakeDefault);
+        Assert.Throws<UnruhException>(() => ImportReader.ParseJson("""{ "default": "yes", "tasks": [] }"""));
+    }
+
+    [Fact]
+    public void ParseDetectsJsonAndCsv()
+    {
+        Assert.Equal("Week 52", ImportReader.Parse("\r\n  " + WeekJson).Phase);
+        Assert.Equal("API auth", ImportReader.Parse("name;planned\nAPI auth;6h\n").Tasks[0].Name);
+        Assert.Throws<UnruhException>(() => ImportReader.Parse("just some text"));
+        Assert.Throws<UnruhException>(() => ImportReader.Parse("   "));
+    }
+
+    [Fact]
+    public void DefaultFlagMakesThePhaseDefaultAndCanClosePrevious()
+    {
+        var before = _t.App.Phases.GetDefault();
+
+        var preview = _t.App.Import.Preview(ImportReader.ParseJson(WeekJson), new ImportOptions(ClosePrevious: true));
+        Assert.True(preview.MakesDefault);
+        Assert.Equal(before.Name, preview.ClosesPhase);
+        Assert.Null(_t.App.Phases.Find("Week 52"));
+
+        var plan = _t.App.Import.Run(ImportReader.ParseJson(WeekJson), new ImportOptions(ClosePrevious: true));
+
+        Assert.True(plan.MakesDefault);
+        Assert.Equal("Week 52", _t.App.Phases.GetDefault().Name);
+        Assert.Equal(PhaseState.Closed, _t.App.Phases.Resolve(before.Name).State);
+
+        // Importing again changes nothing: the phase is already the default, nothing else is closed.
+        var again = _t.App.Import.Preview(ImportReader.ParseJson(WeekJson), new ImportOptions(ClosePrevious: true));
+        Assert.False(again.MakesDefault);
+        Assert.Null(again.ClosesPhase);
+    }
+
+    [Fact]
+    public void OptionsOverrideTheDefaultFlagOfTheFile()
+    {
+        var before = _t.App.Phases.GetDefault();
+
+        var plan = _t.App.Import.Run(ImportReader.ParseJson(WeekJson), new ImportOptions(MakeDefault: false));
+        Assert.False(plan.MakesDefault);
+        Assert.Equal(before.Name, _t.App.Phases.GetDefault().Name);
+
+        _t.App.Import.Run(ImportReader.ParseJson(Json), new ImportOptions(MakeDefault: true));
+        Assert.Equal("Sprint 1", _t.App.Phases.GetDefault().Name);
+        Assert.Equal(PhaseState.Active, _t.App.Phases.Resolve(before.Name).State);
+    }
+
+    [Fact]
+    public void ClosePreviousNeedsDefaultAndClosedPhaseCannotBecomeDefault()
+    {
+        Assert.Throws<UnruhException>(() => _t.App.Import.Preview(ImportReader.ParseJson(Json), new ImportOptions(ClosePrevious: true)));
+
+        _t.App.Phases.Create("Week 52");
+        _t.App.Phases.Close("Week 52");
+        Assert.Throws<UnruhException>(() => _t.App.Import.Run(ImportReader.ParseJson(WeekJson), new ImportOptions()));
+        Assert.Empty(_t.App.Tasks.List(_t.App.Phases.Resolve("Week 52").Id));
+    }
+
     public void Dispose() => _t.Dispose();
 }

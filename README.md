@@ -79,6 +79,12 @@ whether to keep the time, discard it or assign it to another task (e.g. a
 meeting). Change it with `unruh config set absence.thresholdMinutes 10` or
 switch it off in the tray menu ("Detect absence").
 
+Import a plan: copy a task list (JSON or CSV, see `examples/`), e.g. at the
+end of a weekly planning, and press `Ctrl+Shift+V` in the main window (or
+tray menu → "Import tasks…", or drop the file on the main window). A preview
+shows the phase and which tasks are new, updated or unchanged; it can make
+the phase the default and close the previous default phase.
+
 If `Ctrl+Alt+G` is taken by another program (Google Drive uses it), pick
 another one via tray menu → "Change hotkey…" or:
 
@@ -91,8 +97,7 @@ unruh config set hotkey.picker "Ctrl+Alt+T"
 ```powershell
 # create tasks for a phase from a file (JSON or CSV, see examples/)
 unruh import examples/tasks.json --dry-run
-unruh import examples/tasks.json
-unruh phase default "Sprint 2027-01"
+unruh import examples/tasks.json --default        # also: --close-previous
 
 # track
 unruh start "api auth"

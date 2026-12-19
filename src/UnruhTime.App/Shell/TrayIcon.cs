@@ -22,6 +22,10 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(_stopItem);
         menu.Items.Add(new ToolStripMenuItem("Day view…", null, (_, _) => shell.ShowDayView()));
         menu.Items.Add(_miniItem);
+        menu.Items.Add(new ToolStripMenuItem("Import tasks…", null, (_, _) => shell.ImportTasks())
+        {
+            ToolTipText = "Create or update tasks from a JSON or CSV list in the clipboard or a file",
+        });
         menu.Items.Add(new ToolStripMenuItem("Change hotkey…", null, (_, _) => shell.ChangeHotkey()));
         var absenceItem = new ToolStripMenuItem("Detect absence", null, (_, _) => shell.IsAbsenceDetectionEnabled = !shell.IsAbsenceDetectionEnabled)
         {

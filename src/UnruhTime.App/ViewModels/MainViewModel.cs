@@ -484,6 +484,23 @@ public sealed partial class MainViewModel : ObservableObject
         });
     }
 
+    /// <summary>Imports a task list from the clipboard (with a preview) and shows the phase it went into.</summary>
+    [RelayCommand]
+    private void ImportTasks() => ImportTasksFrom(null);
+
+    /// <summary>Imports a task list from a file, or from the clipboard if <paramref name="filePath"/> is null.</summary>
+    public void ImportTasksFrom(string? filePath)
+    {
+        if (ImportDialog.Show(_app, Owner, filePath) is not { } phaseName)
+        {
+            return;
+        }
+
+        _notifier.Notify();
+        SelectedTab = 0;
+        SelectedPhase = Phases.FirstOrDefault(p => p.Phase.Name == phaseName) ?? SelectedPhase;
+    }
+
     private bool CanSetDefaultPhase() => SelectedPhase is not null && !SelectedPhaseIsDefault;
 
     [RelayCommand(CanExecute = nameof(CanSetDefaultPhase))]

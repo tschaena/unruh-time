@@ -5,8 +5,11 @@ namespace UnruhTime.Core.IO;
 
 public sealed record ImportTask(string Name, TimeSpan? Planned, string? Description);
 
-/// <summary>Content of an import file: an optional target phase and the tasks.</summary>
-public sealed record ImportFile(string? Phase, IReadOnlyList<ImportTask> Tasks);
+/// <summary>
+/// Content of an import file: an optional target phase, the tasks, and whether the phase should become the
+/// default phase (JSON <c>"default": true</c>).
+/// </summary>
+public sealed record ImportFile(string? Phase, IReadOnlyList<ImportTask> Tasks, bool MakeDefault = false);
 
 /// <summary>Reads task lists from JSON or CSV (see SPEC.md, section 4.1).</summary>
 public static class ImportReader
@@ -25,6 +28,20 @@ public static class ImportReader
             ".csv" or ".txt" => ParseCsv(text),
             var ext => throw new UnruhException($"Unsupported file type '{ext}'. Use .json or .csv."),
         };
+    }
+
+    /// <summary>
+    /// Parses pasted text (e.g. from the clipboard): JSON if it starts with <c>{</c> or <c>[</c>, otherwise CSV.
+    /// </summary>
+    public static ImportFile Parse(string text)
+    {
+        var trimmed = text.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
+        if (trimmed.Length == 0)
+        {
+            throw new UnruhException("There is no text to import.");
+        }
+
+        return trimmed[0] is '{' or '[' ? ParseJson(trimmed) : ParseCsv(trimmed);
     }
 
     public static ImportFile ParseJson(string text)
@@ -47,6 +64,7 @@ public static class ImportReader
         {
             var root = doc.RootElement;
             string? phase = null;
+            var makeDefault = false;
             JsonElement tasks;
 
             switch (root.ValueKind)
@@ -64,6 +82,16 @@ public static class ImportReader
                             JsonValueKind.Null => null,
                             _ => throw new UnruhException("JSON: 'phase' must be a string or an object with 'name'."),
                         };
+
+                        if (p.ValueKind == JsonValueKind.Object && TryGet(p, "default", out var pd))
+                        {
+                            makeDefault = ReadBool(pd, "phase.default");
+                        }
+                    }
+
+                    if (TryGet(root, "default", out var d))
+                    {
+                        makeDefault |= ReadBool(d, "default");
                     }
 
                     if (!TryGet(root, "tasks", out tasks) || tasks.ValueKind != JsonValueKind.Array)
@@ -84,7 +112,7 @@ public static class ImportReader
                 result.Add(ParseJsonTask(t, index));
             }
 
-            return Validate(new ImportFile(string.IsNullOrWhiteSpace(phase) ? null : phase.Trim(), result));
+            return Validate(new ImportFile(string.IsNullOrWhiteSpace(phase) ? null : phase.Trim(), result, makeDefault));
         }
     }
 
@@ -186,6 +214,13 @@ public static class ImportReader
 
         return new ImportTask(name, planned, string.IsNullOrWhiteSpace(description) ? null : description.Trim());
     }
+
+    private static bool ReadBool(JsonElement value, string name) => value.ValueKind switch
+    {
+        JsonValueKind.True => true,
+        JsonValueKind.False or JsonValueKind.Null => false,
+        _ => throw new UnruhException($"JSON: '{name}' must be true or false."),
+    };
 
     private static ImportFile Validate(ImportFile file)
     {

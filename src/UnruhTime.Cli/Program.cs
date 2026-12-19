@@ -209,18 +209,35 @@ public static class Program
         var fileArg = new Argument<FileInfo>("file") { Description = "JSON or CSV file with tasks." };
         var phaseOpt = PhaseOption("Target phase (overrides the phase in the file; must exist).");
         var dryRunOpt = new Option<bool>("--dry-run") { Description = "Only show what would change." };
-        var cmd = new Command("import", "Create or update tasks from a JSON or CSV file.") { fileArg, phaseOpt, dryRunOpt };
+        var defaultOpt = new Option<bool>("--default") { Description = "Make the target phase the default phase." };
+        var closePreviousOpt = new Option<bool>("--close-previous")
+        {
+            Description = "Close the phase that was the default before (with --default or \"default\": true in the file).",
+        };
+        var cmd = new Command("import", "Create or update tasks from a JSON or CSV file.")
+        {
+            fileArg, phaseOpt, defaultOpt, closePreviousOpt, dryRunOpt,
+        };
         cmd.SetAction(Run((app, r) =>
         {
             var file = ImportReader.ReadFile(r.GetRequiredValue(fileArg).FullName);
             var dryRun = r.GetValue(dryRunOpt);
-            var plan = dryRun
-                ? app.Import.Preview(file, r.GetValue(phaseOpt))
-                : app.Import.Run(file, r.GetValue(phaseOpt));
+            var options = new ImportOptions(r.GetValue(phaseOpt), r.GetValue(defaultOpt) ? true : null, r.GetValue(closePreviousOpt));
+            var plan = dryRun ? app.Import.Preview(file, options) : app.Import.Run(file, options);
 
             if (plan.CreatesPhase)
             {
                 Console.WriteLine($"{(dryRun ? "Would create" : "Created")} phase '{plan.PhaseName}'.");
+            }
+
+            if (plan.MakesDefault)
+            {
+                Console.WriteLine($"{(dryRun ? "Would make" : "Made")} '{plan.PhaseName}' the default phase.");
+            }
+
+            if (plan.ClosesPhase is { } closed)
+            {
+                Console.WriteLine($"{(dryRun ? "Would close" : "Closed")} phase '{closed}'.");
             }
 
             foreach (var c in plan.Changes.Where(c => c.Action != ImportAction.Unchanged))

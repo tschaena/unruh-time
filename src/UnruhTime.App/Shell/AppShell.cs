@@ -299,6 +299,13 @@ public sealed class AppShell : IDisposable
         ShowMainWindow();
     }
 
+    /// <summary>Opens the main window and imports a task list from the clipboard (tray menu).</summary>
+    public void ImportTasks()
+    {
+        ShowMainWindow();
+        ((MainViewModel)_main.DataContext).ImportTasksFrom(null);
+    }
+
     public void StopTracking()
     {
         try

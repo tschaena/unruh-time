@@ -34,6 +34,25 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Window_PreviewDragOver(object sender, DragEventArgs e)
+    {
+        if (ImportDialog.IsImportFile(e.Data, out _))
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void Window_PreviewDrop(object sender, DragEventArgs e)
+    {
+        if (ImportDialog.IsImportFile(e.Data, out var path))
+        {
+            e.Handled = true;
+            // Let the drop finish before the dialog opens, so Explorer is not blocked.
+            Dispatcher.BeginInvoke(() => ViewModel.ImportTasksFrom(path));
+        }
+    }
+
     private void TaskRow_DoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (sender is DataGridRow { DataContext: TaskRow row })

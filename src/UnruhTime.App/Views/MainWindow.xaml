@@ -9,10 +9,12 @@
         d:DataContext="{d:DesignInstance vm:MainViewModel}"
         Title="Unruh Time"
         Width="960" Height="620" MinWidth="640" MinHeight="360"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True" PreviewDragOver="Window_PreviewDragOver" PreviewDrop="Window_PreviewDrop">
 
     <Window.InputBindings>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewTaskCommand}" />
+        <KeyBinding Key="V" Modifiers="Ctrl+Shift" Command="{Binding ImportTasksCommand}" />
         <KeyBinding Key="F2" Command="{Binding EditTaskCommand}" />
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
         <KeyBinding Key="D" Modifiers="Ctrl" Command="{Binding ShowDayViewCommand}" />
@@ -101,6 +103,10 @@
                                     <MenuItem Header="Reopen phase" Command="{Binding ReopenPhaseCommand}" />
                                     <MenuItem Header="Delete phase…" Command="{Binding DeletePhaseCommand}"
                                               ToolTip="Delete the phase with all its tasks and tracked time" />
+                                    <Separator />
+                                    <MenuItem Header="Import tasks…" Command="{Binding ImportTasksCommand}"
+                                              InputGestureText="Ctrl+Shift+V"
+                                              ToolTip="Create or update tasks from a JSON or CSV list in the clipboard or a file (you can also drop the file on this window)" />
                                     <Separator />
                                     <MenuItem Header="Show closed phases" IsCheckable="True"
                                               IsChecked="{Binding ShowClosedPhases}" />
