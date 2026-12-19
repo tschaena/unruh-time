@@ -66,7 +66,8 @@ dotnet run --project src/UnruhTime.App
 
 Main window: tabs Tasks, Day and Report (`Ctrl+1`…`Ctrl+3`). Beside the
 task list a resizable panel shows the time slices of the selected task
-(**Time slices** button or `Ctrl+T`).
+(clock button in the toolbar or `Ctrl+T`). The list shows per task the time
+as "actual / planned" with a thin progress bar (red when over plan).
 Double-click or `Enter` starts/stops a task, `Ctrl+N` new task, `F2` edit,
 `Del` delete, `Ctrl+F` search, `Ctrl+,` settings (autostart, hotkey, absence
 detection, database file). The Report tab compares planned and actual time

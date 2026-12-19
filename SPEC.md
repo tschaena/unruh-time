@@ -79,13 +79,18 @@ Status: **draft v1**, for review before implementation.
   (off by default, remembered). Closed phases stay selectable in the Report tab.
 - "New task" with a name the phase already has: offers to use the existing task,
   or to reopen it if it is done or archived (its tracked time is kept).
-- Task list: name, planned, actual, difference, progress bar
-  (turns a warning colour above 100 %), status.
+- One toolbar above the list: phase selector, `⋯` phase menu (new, set as
+  default, rename, close, reopen, delete, import, show closed phases), search,
+  "Show done", time slices panel toggle, "New task".
+- Task list: two columns. **Task**: name, with a "done" / "archived" badge
+  (such tasks are faded). **Time**: "actual / planned" (just actual without a
+  plan), the overrun in red ("+0:12") and a thin progress bar below (red above
+  100 %); the tooltip gives actual, planned and difference.
 - Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`), **Report**
   (`Ctrl+3` / `Ctrl+R`); no separate windows. The log book lives in the Day
   tab (`Ctrl+L` focuses its input line).
 - Right of the task list: the **time slices panel** of the selected task,
-  opened and closed with the "Time slices" button or `Ctrl+T`, width set by
+  opened and closed with the clock button in the toolbar or `Ctrl+T`, width set by
   dragging the splitter; open state and width are remembered. Settings: gear button or
   `Ctrl+,`.
 - Running task is highlighted; elapsed time updates live.
