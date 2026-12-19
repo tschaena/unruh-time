@@ -21,6 +21,7 @@ public sealed partial class MiniViewModel : ObservableObject
     private readonly Action _openMain;
     private readonly Func<string> _hotkeyText;
     private readonly Action _openDayView;
+    private readonly Action _openLogEntry;
     private readonly DispatcherTimer _timer;
     private RunningSlice? _running;
     private RunningSlice? _last;
@@ -28,8 +29,9 @@ public sealed partial class MiniViewModel : ObservableObject
     private DateTimeOffset _loadedAt;
     private int _ticks;
 
-    public MiniViewModel(UnruhApp app, ChangeNotifier notifier, Action openPicker, Action openMain, Func<string> hotkeyText, Action openDayView)
+    public MiniViewModel(UnruhApp app, ChangeNotifier notifier, Action openPicker, Action openMain, Func<string> hotkeyText, Action openDayView, Action openLogEntry)
     {
+        _openLogEntry = openLogEntry;
         _openDayView = openDayView;
         _hotkeyText = hotkeyText;
         _app = app;
@@ -150,4 +152,8 @@ public sealed partial class MiniViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenDayView() => _openDayView();
+
+    /// <summary>Writes a log entry for the running (or last) task.</summary>
+    [RelayCommand]
+    private void LogEntry() => _openLogEntry();
 }

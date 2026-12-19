@@ -29,6 +29,7 @@ public static class Program
             StartCommand(),
             StopCommand(),
             StatusCommand(),
+            LogCommand(),
             ConfigCommand(),
         };
         return root.Parse(args).Invoke();
@@ -197,8 +198,30 @@ public static class Program
         }));
 
         cmd.Add(list);
+        var linkName = new Argument<string>("task") { Description = "Task name (or a unique part of it)." };
+        var linkValue = new Argument<string?>("link")
+        {
+            Description = "Note name for the log book, e.g. \"Project Alpha\" (written as [[Project Alpha]]). Omit to remove it.",
+            Arity = ArgumentArity.ZeroOrOne,
+        };
+        var linkPhase = PhaseOption();
+        var link = new Command("link", "Set the journal link of a task: the log book's Markdown shows [[link]] instead of the task name.")
+        {
+            linkName, linkValue, linkPhase,
+        };
+        link.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(linkPhase));
+            var task = app.Tasks.Resolve(phase.Id, r.GetRequiredValue(linkName));
+            var updated = app.Tasks.Update(task with { JournalLink = r.GetValue(linkValue) });
+            Console.WriteLine(updated.JournalLink is { } l
+                ? $"'{updated.Name}' appears as [[{l}]] in the log book."
+                : $"'{updated.Name}' appears by its name in the log book.");
+        }));
+
         cmd.Add(add);
         cmd.Add(done);
+        cmd.Add(link);
         return cmd;
     }
 
@@ -463,6 +486,112 @@ public static class Program
                 $"Tracking '{running.Task.Name}' ({running.Phase.Name}) since {LocalTime(app, running.Slice.Start)} — {Duration.FormatHm(elapsed)}.");
         }));
         return cmd;
+    }
+
+    // ---- log book ------------------------------------------------------------------------
+
+    private static Command LogCommand()
+    {
+        var cmd = new Command("log", "Log book: write down what you did per task and copy a day as Markdown for your journal.");
+
+        var textArg = new Argument<string>("text") { Description = "What you did." };
+        var taskOpt = new Option<string?>("--task", "-t") { Description = "Task name or a unique part of it (default: the running task)." };
+        var phaseOpt = PhaseOption();
+        var atOpt = AtOption("Time of the entry, e.g. 10:30, -15m or \"2027-01-05 16:00\" (default: now).");
+        var add = new Command("add", "Add a log entry for the running task (or --task).") { textArg, taskOpt, phaseOpt, atOpt };
+        add.SetAction(Run((app, r) =>
+        {
+            var text = r.GetRequiredValue(textArg);
+            var at = ParseAt(app, r.GetValue(atOpt));
+            if (r.GetValue(taskOpt) is { } name)
+            {
+                var phase = app.Phases.Resolve(r.GetValue(phaseOpt));
+                var task = app.Tasks.Resolve(phase.Id, name);
+                app.Log.Add(task.Id, text, at);
+                Console.WriteLine($"Logged for '{task.Name}'.");
+            }
+            else if (at is not null)
+            {
+                var running = app.Tracking.GetRunning() ?? throw new UnruhException("Nothing is being tracked. Use --task to choose the task.");
+                app.Log.Add(running.Task.Id, text, at);
+                Console.WriteLine($"Logged for '{running.Task.Name}'.");
+            }
+            else
+            {
+                if (app.Tracking.GetRunning() is null)
+                {
+                    throw new UnruhException("Nothing is being tracked. Use --task to choose the task.");
+                }
+
+                var info = app.Log.AddToRunning(text);
+                Console.WriteLine($"Logged for '{info.Task.Name}'.");
+            }
+        }));
+
+        var showDate = DateOption();
+        var show = new Command("show", "List the log entries of a day.") { showDate };
+        show.SetAction(Run((app, r) =>
+        {
+            var day = ParseDay(app, r.GetValue(showDate));
+            var entries = app.Log.OnDay(day);
+            if (entries.Count == 0)
+            {
+                Console.WriteLine($"No log entries on {day:yyyy-MM-dd}.");
+                return;
+            }
+
+            Table.Print(
+                ["Id", "Time", "Task", "Entry"],
+                entries.Select(e => new[]
+                {
+                    e.Entry.Id.ToString(CultureInfo.InvariantCulture),
+                    TimeZoneInfo.ConvertTime(e.Entry.At, app.Clock.LocalTimeZone).ToString("HH:mm"),
+                    e.Task.Name,
+                    e.Entry.Text,
+                }),
+                rightAligned: [0]);
+        }));
+
+        var mdDate = DateOption();
+        var outOpt = new Option<FileInfo?>("--output", "-o") { Description = "Write to a file instead of the console." };
+        var md = new Command("md", "Print a day's log entries as Markdown bullets, grouped by task.") { mdDate, outOpt };
+        md.SetAction(Run((app, r) =>
+        {
+            var day = ParseDay(app, r.GetValue(mdDate));
+            Output(app.Log.Markdown(day), r.GetValue(outOpt));
+        }));
+
+        var idArg = new Argument<long>("id") { Description = "Id of the entry (see 'unruh log show')." };
+        var delete = new Command("delete", "Delete a log entry.") { idArg };
+        delete.SetAction(Run((app, r) =>
+        {
+            var info = app.Log.Get(r.GetRequiredValue(idArg));
+            app.Log.Delete([info.Entry.Id]);
+            Console.WriteLine($"Deleted \"{info.Entry.Text}\" ({info.Task.Name}).");
+        }));
+
+        cmd.Add(add);
+        cmd.Add(show);
+        cmd.Add(md);
+        cmd.Add(delete);
+        return cmd;
+    }
+
+    private static Option<string?> DateOption()
+        => new("--date", "-d") { Description = "Day: yyyy-MM-dd, today, yesterday or -N days (default: today)." };
+
+    private static DateOnly ParseDay(UnruhApp app, string? text)
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), app.Clock.LocalTimeZone).Date);
+        var t = text?.Trim().ToLowerInvariant();
+        return t switch
+        {
+            null or "" or "today" => today,
+            "yesterday" => today.AddDays(-1),
+            _ when t.StartsWith('-') && int.TryParse(t[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var days) => today.AddDays(-days),
+            _ when DateOnly.TryParseExact(t, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) => d,
+            _ => throw new UnruhException($"'{text}' is not a valid day. Use yyyy-MM-dd, today, yesterday or -N."),
+        };
     }
 
     // ---- helpers -------------------------------------------------------------------------

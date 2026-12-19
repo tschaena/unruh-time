@@ -19,6 +19,7 @@ public sealed class UnruhApp
         Settings = new SettingsService(Database);
         Slices = new SliceService(Database, Clock);
         Absence = new AbsenceService(Database, Clock, Settings);
+        Log = new LogService(Database, Clock);
     }
 
     public TimeProvider Clock { get; }
@@ -32,4 +33,5 @@ public sealed class UnruhApp
     public SettingsService Settings { get; }
     public SliceService Slices { get; }
     public AbsenceService Absence { get; }
+    public LogService Log { get; }
 }

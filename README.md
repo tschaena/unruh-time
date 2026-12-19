@@ -64,7 +64,7 @@ switching between the two kinds.
 dotnet run --project src/UnruhTime.App
 ```
 
-Main window: tabs Tasks, Day, Time slices and Report (`Ctrl+1`…`Ctrl+4`).
+Main window: tabs Tasks, Day, Time slices, Report and Log (`Ctrl+1`…`Ctrl+5`).
 Double-click or `Enter` starts/stops a task, `Ctrl+N` new task, `F2` edit,
 `Del` delete, `Ctrl+F` search, `Ctrl+,` settings (autostart, hotkey, absence
 detection, database file). The Report tab compares planned and actual time
@@ -97,6 +97,16 @@ tray menu → "Import tasks…", or drop the file on the main window). A preview
 shows the phase and which tasks are new, updated or unchanged; it can make
 the phase the default and close the previous default phase.
 
+Log book for your daily journal: write down what you did during the day
+in the **Log** tab (`Ctrl+L`, `Enter` adds it to the running task), with the
+✎ button of the mini window, the tray menu ("Log entry…") or by typing
+`+ what I did` in the task picker. For another task or an earlier day use
+"Add log entry…" in the task list's context menu. "Copy Markdown" in the Log
+tab (`Ctrl+Shift+C`, or tray → "Copy today's log as Markdown") copies the day
+as bullets grouped by task, ready to paste into Obsidian. Give a task a
+**journal link** in its edit dialog (e.g. `Projects/Alpha`) to have it
+written as `[[Projects/Alpha]]` instead of its name.
+
 If `Ctrl+Alt+G` is taken by another program (Google Drive uses it), pick
 another one via tray menu → "Change hotkey…" or:
 
@@ -118,6 +128,12 @@ unruh task add "Hotfix" --planned 45m
 unruh start hotfix --create
 unruh stop
 unruh status
+
+# log book
+unruh log add "Reviewed PR 42"                    # for the running task
+unruh log add "Sketched layout" --task settings --at 9:00
+unruh log md                                      # today as Markdown; --date yesterday
+unruh task link "api auth" "Projects/Alpha"       # shown as [[Projects/Alpha]]
 
 # evaluate
 unruh report

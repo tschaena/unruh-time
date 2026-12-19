@@ -16,7 +16,11 @@ public sealed record TaskItem(
     string? Description,
     TimeSpan? Planned,
     TaskState State,
-    int SortOrder);
+    int SortOrder,
+    string? JournalLink = null);
+
+/// <summary>A log book line written for a task, e.g. "Reviewed PR 42". Exported as Markdown bullets for a daily journal.</summary>
+public sealed record LogEntry(long Id, long TaskId, DateTimeOffset At, string Text);
 
 public sealed record TimeSlice(long Id, long TaskId, DateTimeOffset Start, DateTimeOffset? End, string? Note)
 {

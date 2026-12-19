@@ -16,6 +16,12 @@
         <TextBox x:Name="DescriptionBox" AcceptsReturn="True" TextWrapping="Wrap" Height="64"
                  VerticalScrollBarVisibility="Auto" />
 
+        <TextBlock Text="Journal link" Margin="0,12,0,4" />
+        <TextBox x:Name="JournalLinkBox"
+                 ToolTip="Note name used for this task in the copied log book, e.g. Project Alpha → [[Project Alpha]]" />
+        <TextBlock Text="Optional note name for the log book, e.g. Project Alpha → [[Project Alpha]]; empty = task name"
+                   FontSize="11" Opacity="0.6" Margin="0,2,0,0" TextWrapping="Wrap" />
+
         <StackPanel x:Name="StatePanel" Margin="0,12,0,0">
             <TextBlock Text="Status" Margin="0,0,0,4" />
             <ComboBox x:Name="StateBox" />

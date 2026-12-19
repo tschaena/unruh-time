@@ -50,6 +50,20 @@ internal static class Migrations
 
         INSERT INTO phase (name, is_default, status, created_utc) VALUES ('Default', 1, 'active', @now);
         """,
+
+        // v2: log book entries per task, and the journal link (e.g. an Obsidian note name) of a task.
+        """
+        ALTER TABLE task ADD COLUMN journal_link TEXT;
+
+        CREATE TABLE log_entry (
+            id      INTEGER PRIMARY KEY,
+            task_id INTEGER NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+            at_utc  INTEGER NOT NULL,
+            text    TEXT    NOT NULL
+        );
+        CREATE INDEX ix_log_task ON log_entry(task_id);
+        CREATE INDEX ix_log_at   ON log_entry(at_utc);
+        """,
     ];
 
     public static int LatestVersion => Steps.Length;

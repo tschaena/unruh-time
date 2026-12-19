@@ -43,7 +43,8 @@ Status: **draft v1**, for review before implementation.
 ### Task
 - Belongs to exactly one phase.
 - Fields: `name`, `description` (optional), `planned` (duration, optional),
-  `status` (`open` / `done` / `archived`), sort order.
+  `status` (`open` / `done` / `archived`), sort order, `journal link`
+  (optional note name, see 3.10).
 - Task names are unique within a phase, done and archived tasks included:
   typing the name of a done/archived task (picker, `start --create`, "New task")
   reopens it instead of creating a second one. Other phases may reuse a name.
@@ -58,6 +59,11 @@ Status: **draft v1**, for review before implementation.
 - Slices never overlap (enforced on edit; an overlapping edit is rejected
   with a clear message).
 - Times are stored in UTC, displayed in local time.
+
+### Log entry
+- One line of what was done ("Reviewed PR 42"), written for a task at a time.
+  Belongs to one task; fields: `at`, `text` (single line, not empty).
+- Follows its task when tasks are merged; deleted with its task.
 
 ---
 
@@ -238,6 +244,32 @@ Status: **draft v1**, for review before implementation.
   changing it offers a restart. Existing data is not moved.
 - Theme follows Windows light/dark setting.
 
+### 3.10 Log book (daily journal)
+- During the day, write short entries of what you did. They go to the running
+  task unless another task is chosen; entries for earlier days or other times
+  are possible.
+- Ways to write one: input line of the **Log** tab (`Ctrl+L` focuses it,
+  `Enter` adds), "Log entry…" (mini window button and menu, tray menu; asks
+  for the running or last task), task context menu "Add log entry…" (any
+  task, date and time), task picker with a leading `+` (`+ fixed the build`
+  logs for the running task), `unruh log add`.
+- The Log tab shows a day's entries grouped by task (in the order the tasks
+  were first logged), editable and deletable, and the day as Markdown with a
+  "Copy Markdown" button (`Ctrl+Shift+C`; tray: "Copy today's log as
+  Markdown"):
+
+  ```
+  - Settings page
+  	- Sketched layout
+  - [[Projects/Alpha]]
+  	- Reviewed PR 42
+  ```
+
+  Entries are indented with a tab (Obsidian's default). A task with a
+  journal link (task dialog, `unruh task link`) is written as `[[link]]`, so
+  it links to that note; `Note|Alias` works too. Otherwise the task name is
+  used.
+
 ---
 
 ## 4. Command line (`unruh`)
@@ -263,6 +295,12 @@ unruh task done <task> [--phase <name>]
 unruh start <task> [--phase <name>] [--at 10:30] [--create]
 unruh stop [--at 17:45]
 unruh status
+
+unruh task link <task> [<link>] [--phase <name>]   # no link = remove it
+unruh log add <text> [--task <task>] [--phase <name>] [--at 10:30]
+unruh log show [--date yyyy-MM-dd|today|yesterday|-N]
+unruh log md [--date ...] [-o <file>]
+unruh log delete <id>
 
 unruh config list | get <key> | set <key> <value> | unset <key>
 
@@ -359,6 +397,7 @@ task        (id, phase_id → phase, name NOCASE, description, planned_minutes N
              status, sort_order, created_utc;  UNIQUE(phase_id, name))
 time_entry  (id, task_id → task, start_utc, end_utc NULL, note)
             times in Unix seconds; partial unique index = max. one running slice
+log_entry   (id, task_id → task, at_utc, text)        -- v2; task.journal_link added in v2
 setting     (key, value)
 ```
 

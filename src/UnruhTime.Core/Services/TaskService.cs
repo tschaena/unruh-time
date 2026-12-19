@@ -36,7 +36,7 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
                 WHERE p.status = 'active' AND t.status = 'open'
                 ORDER BY p.is_default DESC, last_used IS NULL, last_used DESC, t.sort_order, t.id
                 """,
-                r => (Task: Mapping.Task(r), LastUsed: r.IsDBNull(7) ? (long?)null : r.GetInt64(7)))
+                r => (Task: Mapping.Task(r), LastUsed: r.IsDBNull(8) ? (long?)null : r.GetInt64(8)))
             .Select(x => new PickerTask(
                 x.Task,
                 phases[x.Task.PhaseId],
@@ -126,6 +126,7 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
         };
 
         s.Exec("UPDATE time_entry SET task_id = @target WHERE task_id = @source", ("@target", targetId), ("@source", sourceId));
+        s.Exec("UPDATE log_entry SET task_id = @target WHERE task_id = @source", ("@target", targetId), ("@source", sourceId));
         s.Exec("UPDATE task SET planned_minutes = @planned WHERE id = @id", ("@planned", ToMinutes(planned)), ("@id", targetId));
         s.Exec("DELETE FROM task WHERE id = @id", ("@id", sourceId));
         s.Commit();
@@ -239,15 +240,41 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
 
         ValidatePlanned(task.Planned);
         var description = string.IsNullOrWhiteSpace(task.Description) ? null : task.Description.Trim();
+        var link = NormalizeJournalLink(task.JournalLink);
         s.Exec(
             """
             UPDATE task SET name = @name, description = @description, planned_minutes = @planned,
-                            status = @status, sort_order = @order
+                            status = @status, sort_order = @order, journal_link = @link
             WHERE id = @id
             """,
             ("@name", name), ("@description", description), ("@planned", ToMinutes(task.Planned)),
-            ("@status", task.State.ToDb()), ("@order", task.SortOrder), ("@id", task.Id));
-        return task with { PhaseId = current.PhaseId, Name = name, Description = description };
+            ("@status", task.State.ToDb()), ("@order", task.SortOrder), ("@link", link), ("@id", task.Id));
+        return task with { PhaseId = current.PhaseId, Name = name, Description = description, JournalLink = link };
+    }
+
+    /// <summary>
+    /// The journal link of a task: a note name such as "Project Alpha" (written as [[Project Alpha]]).
+    /// Surrounding [[ ]] typed by the user are removed; empty means none.
+    /// </summary>
+    public static string? NormalizeJournalLink(string? link)
+    {
+        var t = link?.Trim() ?? string.Empty;
+        if (t.StartsWith("[[", StringComparison.Ordinal) && t.EndsWith("]]", StringComparison.Ordinal) && t.Length >= 4)
+        {
+            t = t[2..^2].Trim();
+        }
+
+        if (t.Length == 0)
+        {
+            return null;
+        }
+
+        if (t.Any(char.IsControl) || t.Contains("[[", StringComparison.Ordinal) || t.Contains("]]", StringComparison.Ordinal))
+        {
+            throw new UnruhException("The journal link must be a single line without [[ or ]] inside, e.g. Project Alpha or Projects/Alpha|Alpha.");
+        }
+
+        return t;
     }
 
     private static void ValidatePlanned(TimeSpan? planned)

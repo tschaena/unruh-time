@@ -21,6 +21,12 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(switchItem);
         menu.Items.Add(_stopItem);
         menu.Items.Add(new ToolStripMenuItem("Day view…", null, (_, _) => shell.ShowDayView()));
+        menu.Items.Add(new ToolStripMenuItem("Log entry…", null, (_, _) => shell.ShowLogEntry())
+        {
+            ToolTipText = "Write down what you did, for the running task",
+        });
+        menu.Items.Add(new ToolStripMenuItem("Log book…", null, (_, _) => shell.ShowLog()));
+        menu.Items.Add(new ToolStripMenuItem("Copy today's log as Markdown", null, (_, _) => shell.CopyTodaysLog()));
         menu.Items.Add(_miniItem);
         menu.Items.Add(new ToolStripMenuItem("Import tasks…", null, (_, _) => shell.ImportTasks())
         {

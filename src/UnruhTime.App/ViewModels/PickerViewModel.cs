@@ -19,6 +19,7 @@ public sealed partial class PickerViewModel : ObservableObject
     private readonly Phase _defaultPhase;
     private readonly IReadOnlyList<TaskItem> _closedInDefaultPhase;
     private readonly long? _runningTaskId;
+    private readonly string? _runningTaskName;
 
     public PickerViewModel(UnruhApp app, ChangeNotifier notifier)
     {
@@ -29,6 +30,7 @@ public sealed partial class PickerViewModel : ObservableObject
         _closedInDefaultPhase = app.Tasks.List(_defaultPhase.Id, includeArchived: true).Where(t => t.State != TaskState.Open).ToList();
         var running = app.Tracking.GetRunning();
         _runningTaskId = running?.Task.Id;
+        _runningTaskName = running?.Task.Name;
         RunningText = running is null ? "Not tracking" : $"Tracking: {running.Task.Name}";
         Update();
     }
@@ -52,11 +54,22 @@ public sealed partial class PickerViewModel : ObservableObject
 
     partial void OnTextChanged(string value) => Update();
 
-    partial void OnSelectedItemChanged(PickerItem? value) => UpdateHint(Parse());
+    partial void OnSelectedItemChanged(PickerItem? value)
+    {
+        if (LogText is null)
+        {
+            UpdateHint(Parse());
+        }
+    }
 
     /// <summary>Starts or creates the selected item. Returns true if the picker should close.</summary>
     public bool Execute(bool startNow)
     {
+        if (LogText is { } logText)
+        {
+            return AddLogEntry(logText);
+        }
+
         var input = Parse();
         if (input.Error is not null)
         {
@@ -101,6 +114,25 @@ public sealed partial class PickerViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>"+ text" writes a log entry for the running task instead of switching.</summary>
+    private string? LogText => Text.TrimStart().StartsWith('+') ? Text.TrimStart()[1..].Trim() : null;
+
+    private bool AddLogEntry(string text)
+    {
+        try
+        {
+            _app.Log.AddToRunning(text);
+        }
+        catch (UnruhException ex)
+        {
+            ShowHint(ex.Message, error: true);
+            return false;
+        }
+
+        _notifier.Notify();
+        return true;
+    }
+
     public void MoveSelection(int delta)
     {
         if (Items.Count == 0)
@@ -116,6 +148,24 @@ public sealed partial class PickerViewModel : ObservableObject
 
     private void Update()
     {
+        if (LogText is { } logText)
+        {
+            Items.Clear();
+            SelectedItem = null;
+            if (_runningTaskName is null)
+            {
+                ShowHint("Nothing is being tracked: a log entry needs a running task (or use \"Log entry…\" in the tray menu).", error: true);
+            }
+            else
+            {
+                ShowHint(logText.Length == 0
+                    ? $"Log entry for “{_runningTaskName}”: type what you did, Enter adds it."
+                    : $"Enter adds this to the log of “{_runningTaskName}”.", error: false);
+            }
+
+            return;
+        }
+
         var input = Parse();
         var query = input.Query;
 
@@ -194,7 +244,7 @@ public sealed partial class PickerViewModel : ObservableObject
             return;
         }
 
-        ShowHint("Enter start  ·  Shift+Enter create without starting  ·  ~2h estimate  ·  @10:30 started at  ·  Esc close", error: false);
+        ShowHint("Enter start  ·  Shift+Enter create without starting  ·  ~2h estimate  ·  @10:30 started at  ·  +text log entry  ·  Esc close", error: false);
     }
 
     private void ShowHint(string text, bool error)

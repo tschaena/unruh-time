@@ -36,6 +36,7 @@ public sealed partial class MainViewModel : ObservableObject
         DayView = SlicesViewModel.ForDay(app, notifier, DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), app.Clock.LocalTimeZone).Date));
         TaskSlices = SlicesViewModel.ForTask(app, notifier, null);
         Report = new ReportViewModel(app, notifier);
+        Log = new LogViewModel(app, notifier);
         _notifier.Changed += (_, _) => Reload();
         TasksView = CollectionViewSource.GetDefaultView(Tasks);
         TasksView.Filter = FilterTask;
@@ -65,7 +66,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The report tab.</summary>
     public ReportViewModel Report { get; }
 
-    /// <summary>0 = tasks, 1 = day, 2 = time slices, 3 = report.</summary>
+    /// <summary>The log tab.</summary>
+    public LogViewModel Log { get; }
+
+    /// <summary>0 = tasks, 1 = day, 2 = time slices, 3 = report, 4 = log.</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
 
@@ -85,7 +89,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial PhaseItem? SelectedPhase { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartStopCommand), nameof(EditTaskCommand), nameof(ToggleDoneCommand), nameof(DeleteTaskCommand), nameof(ShowSlicesCommand), nameof(MoveToPhaseCommand), nameof(MergeIntoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartStopCommand), nameof(EditTaskCommand), nameof(ToggleDoneCommand), nameof(DeleteTaskCommand), nameof(ShowSlicesCommand), nameof(MoveToPhaseCommand), nameof(MergeIntoCommand), nameof(AddLogEntryCommand))]
     public partial TaskRow? SelectedTask { get; set; }
 
     [ObservableProperty]
@@ -133,6 +137,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         LoadPhases();
         LoadTasks();
+        Log?.Reload();
     }
 
     private void LoadPhases()
@@ -367,14 +372,20 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var task = existing is null
                 ? _app.Tasks.Add(phase.Id, result.Name, result.Planned, result.Description)
-                : existing.State == TaskState.Open
+                : existing.State == TaskState.Open && result.JournalLink is null
                     ? existing
                     : _app.Tasks.Update(existing with
                     {
                         State = TaskState.Open,
                         Planned = result.Planned ?? existing.Planned,
                         Description = result.Description ?? existing.Description,
+                        JournalLink = result.JournalLink ?? existing.JournalLink,
                     });
+            if (result.JournalLink is not null && existing is null)
+            {
+                task = _app.Tasks.Update(task with { JournalLink = result.JournalLink });
+            }
+
             if (result.StartNow)
             {
                 _app.Tracking.Start(task.Id);
@@ -419,6 +430,7 @@ public sealed partial class MainViewModel : ObservableObject
             Planned = result.Planned,
             Description = result.Description,
             State = result.State,
+            JournalLink = result.JournalLink,
         }));
     }
 
@@ -649,6 +661,28 @@ public sealed partial class MainViewModel : ObservableObject
         if (value is not null)
         {
             TaskSlices?.ShowTask(value.Task);
+        }
+    }
+
+    /// <summary>Opens the log tab with the input line ready for a new entry (Ctrl+L).</summary>
+    [RelayCommand]
+    public void StartLogEntry() => ShowLogFor(null);
+
+    /// <summary>Shows the log tab (today) with the input line focused, for a task or the running one.</summary>
+    public void ShowLogFor(TaskItem? task)
+    {
+        SelectedTab = 4;
+        Log.StartEntry(task);
+    }
+
+    /// <summary>Adds a log entry for the selected task, with any date and time (task context menu).</summary>
+    [RelayCommand(CanExecute = nameof(HasTask))]
+    private void AddLogEntry(TaskRow? row)
+    {
+        row ??= SelectedTask;
+        if (row is not null && LogEntryDialog.ShowAdd(_app, Owner, row.Task))
+        {
+            _notifier.Notify();
         }
     }
 

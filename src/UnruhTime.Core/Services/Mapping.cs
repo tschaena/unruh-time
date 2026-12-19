@@ -6,7 +6,8 @@ namespace UnruhTime.Core.Services;
 internal static class Mapping
 {
     public const string PhaseColumns = "id, name, is_default, status";
-    public const string TaskColumns = "id, phase_id, name, description, planned_minutes, status, sort_order";
+    public const string TaskColumns = "id, phase_id, name, description, planned_minutes, status, sort_order, journal_link";
+    public const string LogColumns = "id, task_id, at_utc, text";
     public const string SliceColumns = "id, task_id, start_utc, end_utc, note";
 
     public static Phase Phase(SqliteDataReader r) => new(
@@ -22,7 +23,14 @@ internal static class Mapping
         r.GetStringOrNull(3),
         r.GetInt64OrNull(4) is { } minutes ? TimeSpan.FromMinutes(minutes) : null,
         EnumText.ToTaskState(r.GetString(5)),
-        r.GetInt32(6));
+        r.GetInt32(6),
+        r.GetStringOrNull(7));
+
+    public static LogEntry Log(SqliteDataReader r) => new(
+        r.GetInt64(0),
+        r.GetInt64(1),
+        DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(2)),
+        r.GetString(3));
 
     public static TimeSlice Slice(SqliteDataReader r) => new(
         r.GetInt64(0),

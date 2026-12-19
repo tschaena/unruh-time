@@ -1,9 +1,10 @@
 using System.Windows;
 using UnruhTime.Core;
+using UnruhTime.Core.Services;
 
 namespace UnruhTime.App.Views;
 
-public sealed record TaskDialogResult(string Name, TimeSpan? Planned, string? Description, TaskState State, bool StartNow);
+public sealed record TaskDialogResult(string Name, TimeSpan? Planned, string? Description, TaskState State, bool StartNow, string? JournalLink);
 
 /// <summary>Creates (task = null) or edits a task.</summary>
 public partial class TaskDialog : Window
@@ -27,6 +28,7 @@ public partial class TaskDialog : Window
             NameBox.Text = task.Name;
             PlannedBox.Text = task.Planned is { } p ? Duration.FormatShort(p) : string.Empty;
             DescriptionBox.Text = task.Description ?? string.Empty;
+            JournalLinkBox.Text = task.JournalLink ?? string.Empty;
             StateBox.SelectedItem = task.State;
             StartNowBox.Visibility = Visibility.Collapsed;
         }
@@ -68,8 +70,20 @@ public partial class TaskDialog : Window
             planned = value;
         }
 
+        string? link;
+        try
+        {
+            link = TaskService.NormalizeJournalLink(JournalLinkBox.Text);
+        }
+        catch (UnruhException ex)
+        {
+            ShowError(ex.Message);
+            JournalLinkBox.Focus();
+            return;
+        }
+
         var description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim();
-        _result = new TaskDialogResult(name, planned, description, (TaskState)StateBox.SelectedItem, StartNowBox.IsChecked == true);
+        _result = new TaskDialogResult(name, planned, description, (TaskState)StateBox.SelectedItem, StartNowBox.IsChecked == true, link);
         DialogResult = true;
     }
 

@@ -62,7 +62,7 @@ public sealed class AppShell : IDisposable
         mainViewModel.ToggleMiniRequested += (_, _) => ToggleMiniWindow();
         mainViewModel.SettingsRequested += (_, _) => ShowSettings();
 
-        _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView);
+        _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView, ShowLogEntry);
         _mini = new MiniWindow(_miniViewModel) { Icon = AppIcons.WindowIcon };
         _mini.HideRequested += (_, _) => SetMiniVisible(false);
         _mini.Moved += (_, _) => SaveMiniPosition();
@@ -297,6 +297,41 @@ public sealed class AppShell : IDisposable
     {
         ((MainViewModel)_main.DataContext).ShowDayView();
         ShowMainWindow();
+    }
+
+    /// <summary>
+    /// Asks for a log entry for the running task (or, if none runs, the last one), e.g. from the mini
+    /// window or the tray, without opening the main window.
+    /// </summary>
+    public void ShowLogEntry()
+    {
+        var task = (_app.Tracking.GetRunning() ?? _app.Tracking.GetLast())?.Task;
+        if (LogEntryDialog.ShowAdd(_app, _main.IsVisible ? _main : null, task))
+        {
+            _notifier.Notify();
+        }
+    }
+
+    /// <summary>Shows the log tab of the main window (today).</summary>
+    public void ShowLog()
+    {
+        ((MainViewModel)_main.DataContext).ShowLogFor(null);
+        ShowMainWindow();
+    }
+
+    /// <summary>Copies today's log entries as Markdown (tray menu).</summary>
+    public void CopyTodaysLog()
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_app.Clock.GetUtcNow(), _app.Clock.LocalTimeZone).Date);
+        var markdown = _app.Log.Markdown(today);
+        if (markdown.Length == 0)
+        {
+            _tray.ShowBalloon("No log entries today", "Write one with \"Log entry…\" in the tray menu or the mini window.");
+        }
+        else if (!ClipboardText.TrySet(markdown))
+        {
+            _tray.ShowBalloon("Clipboard in use", "Another program holds the clipboard. Please try again.", warning: true);
+        }
     }
 
     /// <summary>Opens the main window and imports a task list from the clipboard (tray menu).</summary>

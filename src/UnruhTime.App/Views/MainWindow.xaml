@@ -22,6 +22,9 @@
         <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="1" />
         <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="2" />
         <KeyBinding Key="D4" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="3" />
+        <KeyBinding Key="D5" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="4" />
+        <KeyBinding Key="L" Modifiers="Ctrl" Command="{Binding StartLogEntryCommand}" />
+        <KeyBinding Key="C" Modifiers="Ctrl+Shift" Command="{Binding Log.CopyMarkdownCommand}" />
         <KeyBinding Key="R" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="3" />
         <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding OpenSettingsCommand}" />
         <KeyBinding Key="T" Modifiers="Ctrl" Command="{Binding ShowSlicesCommand}" />
@@ -171,6 +174,8 @@
                                 <MenuItem Header="Edit…" Command="{Binding EditTaskCommand}" InputGestureText="F2" />
                                 <MenuItem Header="Mark done / reopen" Command="{Binding ToggleDoneCommand}" />
                                 <MenuItem Header="Time slices…" Command="{Binding ShowSlicesCommand}" InputGestureText="Ctrl+T" />
+                                <MenuItem Header="Add log entry…" Command="{Binding AddLogEntryCommand}"
+                                          ToolTip="Write down what you did for this task, also for an earlier day" />
                                 <Separator />
                                 <MenuItem Header="Move to phase…" Command="{Binding MoveToPhaseCommand}" />
                                 <MenuItem Header="Merge into…" Command="{Binding MergeIntoCommand}" />
@@ -272,6 +277,9 @@
             </TabItem>
             <TabItem Header="Report" ToolTip="Planned vs. actual of a phase (Ctrl+R)">
                 <views:ReportView DataContext="{Binding Report}" />
+            </TabItem>
+            <TabItem Header="Log" ToolTip="What you did, per task, as Markdown for your journal (Ctrl+5, new entry Ctrl+L)">
+                <views:LogView DataContext="{Binding Log}" />
             </TabItem>
         </TabControl>
     </Grid>
