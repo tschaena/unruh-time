@@ -99,6 +99,8 @@
                                     <MenuItem Header="Close phase…" Command="{Binding ClosePhaseCommand}"
                                               ToolTip="Archive the phase: hidden from the task picker, report stays" />
                                     <MenuItem Header="Reopen phase" Command="{Binding ReopenPhaseCommand}" />
+                                    <MenuItem Header="Delete phase…" Command="{Binding DeletePhaseCommand}"
+                                              ToolTip="Delete the phase with all its tasks and tracked time" />
                                     <Separator />
                                     <MenuItem Header="Show closed phases" IsCheckable="True"
                                               IsChecked="{Binding ShowClosedPhases}" />

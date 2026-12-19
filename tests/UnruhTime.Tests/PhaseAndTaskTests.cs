@@ -136,5 +136,31 @@ public class PhaseAndTaskTests : IDisposable
         Assert.Contains(_t.App.Phases.List(includeClosed: false), p => p.Name == "Sprint 01");
     }
 
+    [Fact]
+    public void DeletePhaseRemovesItsTasksAndSlices()
+    {
+        var phase = _t.App.Phases.Create("Sprint 1");
+        var task = _t.App.Tasks.Add(phase.Id, "Coding");
+        var other = _t.App.Tasks.Add(_t.App.Phases.GetDefault().Id, "Coding");
+        _t.App.Tracking.Start(task.Id);
+        _t.Clock.Advance(TimeSpan.FromHours(2));
+
+        var contents = _t.App.Phases.Delete("Sprint 1");
+
+        Assert.Equal(1, contents.TaskCount);
+        Assert.Equal(TimeSpan.FromHours(2), contents.Tracked);
+        Assert.True(contents.HasRunning);
+        Assert.Null(_t.App.Phases.Find("Sprint 1"));
+        Assert.Null(_t.App.Tracking.GetRunning());
+        Assert.NotNull(_t.App.Tasks.FindExact(other.PhaseId, "Coding"));
+    }
+
+    [Fact]
+    public void DefaultPhaseCannotBeDeleted()
+    {
+        var name = _t.App.Phases.GetDefault().Name;
+        Assert.Throws<UnruhException>(() => _t.App.Phases.Delete(name));
+    }
+
     public void Dispose() => _t.Dispose();
 }

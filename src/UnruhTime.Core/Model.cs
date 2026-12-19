@@ -6,6 +6,9 @@ public enum TaskState { Open, Done, Archived }
 
 public sealed record Phase(long Id, string Name, bool IsDefault, PhaseState State);
 
+/// <summary>What a phase holds, e.g. to tell what deleting it removes.</summary>
+public sealed record PhaseContents(Phase Phase, int TaskCount, TimeSpan Tracked, bool HasRunning);
+
 public sealed record TaskItem(
     long Id,
     long PhaseId,

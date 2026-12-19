@@ -36,6 +36,9 @@ Status: **draft v1**, for review before implementation.
 - The default phase can be changed at any time (GUI and CLI).
 - Closing a phase hides it from the task pickers; its report stays available.
   A closed phase cannot be the default.
+- Deleting a phase removes its tasks and time slices too (after a confirmation
+  that says how many tasks and how much tracked time). The default phase
+  cannot be deleted; deleting the phase of the running task stops tracking.
 
 ### Task
 - Belongs to exactly one phase.
@@ -62,7 +65,7 @@ Status: **draft v1**, for review before implementation.
 
 ### 3.1 Main window
 - Phase selector (defaults to the default phase) and a "set as default" action.
-  Phase menu (`⋯`): rename, close (archive) / reopen, "Show closed phases"
+  Phase menu (`⋯`): rename, close (archive) / reopen, delete, "Show closed phases"
   (off by default, remembered). Closed phases stay selectable in the Report tab.
 - "New task" with a name the phase already has: offers to use the existing task,
   or to reopen it if it is done or archived (its tracked time is kept).
@@ -220,6 +223,7 @@ unruh phase default <name>
 unruh phase close <name>
 unruh phase reopen <name>
 unruh phase rename <old> <new>
+unruh phase delete <name> [--yes]   # --yes needed if it has tasks
 
 unruh import <file.json|file.csv> [--phase <name>] [--dry-run]
 unruh export [--phase <name>] [--format json|csv] [--slices] [-o <file>]

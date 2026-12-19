@@ -108,7 +108,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial string TotalsText { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SetDefaultPhaseCommand), nameof(ClosePhaseCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SetDefaultPhaseCommand), nameof(ClosePhaseCommand), nameof(DeletePhaseCommand))]
     public partial bool SelectedPhaseIsDefault { get; private set; }
 
     [ObservableProperty]
@@ -532,6 +532,49 @@ public sealed partial class MainViewModel : ObservableObject
         if (answer == MessageBoxResult.OK)
         {
             Run(() => _app.Phases.Close(item.Phase.Name));
+        }
+    }
+
+    private bool CanDeletePhase() => SelectedPhase is not null && !SelectedPhaseIsDefault;
+
+    /// <summary>Deletes the phase with all its tasks and time slices, after a confirmation that says what is lost.</summary>
+    [RelayCommand(CanExecute = nameof(CanDeletePhase))]
+    private void DeletePhase()
+    {
+        if (SelectedPhase is not { } item)
+        {
+            return;
+        }
+
+        PhaseContents contents;
+        try
+        {
+            contents = _app.Phases.Contents(item.Phase.Name);
+        }
+        catch (UnruhException ex)
+        {
+            MessageBox.Show(Owner!, ex.Message, "Unruh Time", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var what = contents.TaskCount == 0
+            ? "The phase has no tasks."
+            : $"This also deletes its {contents.TaskCount} task{(contents.TaskCount == 1 ? "" : "s")}"
+                + (contents.Tracked > TimeSpan.Zero ? $" and {Duration.FormatHms(contents.Tracked)} of tracked time." : ".");
+        var running = contents.HasRunning ? "\n\nA task of this phase is running; tracking stops." : string.Empty;
+        var keep = item.Phase.State == PhaseState.Closed
+            ? string.Empty
+            : "\n\nTo keep the time for reports, close the phase instead.";
+        var answer = MessageBox.Show(
+            Owner!,
+            $"Delete the phase '{item.Phase.Name}'?\n\n{what}{running}{keep}\n\nThis cannot be undone.",
+            "Delete phase",
+            MessageBoxButton.OKCancel,
+            MessageBoxImage.Warning,
+            MessageBoxResult.Cancel);
+        if (answer == MessageBoxResult.OK)
+        {
+            Run(() => _app.Phases.Delete(item.Phase.Name));
         }
     }
 

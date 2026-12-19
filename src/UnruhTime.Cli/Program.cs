@@ -105,12 +105,33 @@ public static class Program
             Console.WriteLine($"Renamed phase to '{phase.Name}'.");
         }));
 
+        var deleteName = new Argument<string>("name") { Description = "Phase name." };
+        var yesOpt = new Option<bool>("--yes") { Description = "Delete even if the phase has tasks or tracked time." };
+        var delete = new Command("delete", "Delete a phase with all its tasks and time slices.") { deleteName, yesOpt };
+        delete.SetAction(Run((app, r) =>
+        {
+            var name = r.GetRequiredValue(deleteName);
+            var contents = app.Phases.Contents(name);
+            if (contents.TaskCount > 0 && !r.GetValue(yesOpt))
+            {
+                throw new UnruhException(
+                    $"'{contents.Phase.Name}' has {contents.TaskCount} task(s) with {Duration.FormatHm(contents.Tracked)} tracked. "
+                    + "Add --yes to delete them too, or close the phase instead.");
+            }
+
+            var deleted = app.Phases.Delete(name);
+            Console.WriteLine(
+                $"Deleted phase '{deleted.Phase.Name}' ({deleted.TaskCount} task(s), {Duration.FormatHm(deleted.Tracked)} tracked)"
+                + (deleted.HasRunning ? "; tracking stopped." : "."));
+        }));
+
         cmd.Add(list);
         cmd.Add(create);
         cmd.Add(setDefault);
         cmd.Add(close);
         cmd.Add(reopen);
         cmd.Add(rename);
+        cmd.Add(delete);
         return cmd;
     }
 

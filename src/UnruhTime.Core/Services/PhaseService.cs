@@ -77,6 +77,49 @@ public sealed class PhaseService(UnruhDatabase db, TimeProvider clock)
         return phase with { State = PhaseState.Active };
     }
 
+    /// <summary>What deleting a phase removes: its tasks and their tracked time (a running slice counts up to now).</summary>
+    public PhaseContents Contents(string name)
+    {
+        using var s = db.Session();
+        return Contents(s, Resolve(s, name), clock.Now());
+    }
+
+    /// <summary>
+    /// Deletes a phase with all its tasks and time slices. Deleting the phase of the running task stops tracking.
+    /// The default phase cannot be deleted.
+    /// </summary>
+    public PhaseContents Delete(string name)
+    {
+        using var s = db.Session();
+        var phase = Resolve(s, name);
+        if (phase.IsDefault)
+        {
+            throw new UnruhException(
+                $"'{phase.Name}' is the default phase and cannot be deleted. Set another default phase first.");
+        }
+
+        var contents = Contents(s, phase, clock.Now());
+        s.Exec("DELETE FROM phase WHERE id = @id", ("@id", phase.Id)); // tasks and slices cascade
+        s.Commit();
+        return contents;
+    }
+
+    private static PhaseContents Contents(DbSession s, Phase phase, DateTimeOffset now)
+    {
+        var tasks = Convert.ToInt32(s.Scalar("SELECT COUNT(*) FROM task WHERE phase_id = @id", ("@id", phase.Id)));
+        var seconds = Convert.ToInt64(s.Scalar(
+            """
+            SELECT COALESCE(SUM(COALESCE(e.end_utc, @now) - e.start_utc), 0)
+            FROM time_entry e JOIN task t ON t.id = e.task_id
+            WHERE t.phase_id = @id
+            """,
+            ("@id", phase.Id), ("@now", ToUnix(now))));
+        var running = Convert.ToInt32(s.Scalar(
+            "SELECT COUNT(*) FROM time_entry e JOIN task t ON t.id = e.task_id WHERE t.phase_id = @id AND e.end_utc IS NULL",
+            ("@id", phase.Id))) > 0;
+        return new PhaseContents(phase, tasks, TimeSpan.FromSeconds(Math.Max(0, seconds)), running);
+    }
+
     public Phase Rename(string oldName, string newName)
     {
         using var s = db.Session();
