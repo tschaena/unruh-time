@@ -16,7 +16,13 @@ See [SPEC.md](SPEC.md) for the full specification and milestones.
 
 ## Build and test
 
-Requires the .NET 10 SDK.
+Requires the .NET 10 SDK. Install it with winget (it includes the runtimes):
+
+```powershell
+winget install --id Microsoft.DotNet.SDK.10 -e
+```
+
+Then, in a new terminal:
 
 ```powershell
 dotnet build
@@ -35,10 +41,16 @@ file name, e.g. `... -File .\publish.ps1 -SelfContained`.) This
 creates `publish\UnruhTime.exe` (desktop app) and `publish\unruh.exe`
 (command line) with their DLLs, about 4 MB, for 64-bit Windows. They are
 precompiled (ReadyToRun) and use the installed **.NET 10 Desktop Runtime**
-(Windows offers the download if it is missing); this starts fastest. Copy the
-whole folder anywhere (e.g. `%LOCALAPPDATA%\Programs\UnruhTime`) and turn on
-"Start with Windows" in the settings. Exit the app before publishing into the
-folder it runs from.
+(Windows offers the download if it is missing); this starts fastest. On a
+machine without the SDK, install the runtime with winget:
+
+```powershell
+winget install --id Microsoft.DotNet.DesktopRuntime.10 -e
+```
+
+Copy the whole folder anywhere (e.g. `%LOCALAPPDATA%\Programs\UnruhTime`) and
+turn on "Start with Windows" in the settings. Exit the app before publishing
+into the folder it runs from.
 
 `-SelfContained` builds two single files instead (about 170 + 80 MB) that run
 without any .NET installation; the first start after a build or a reboot is
