@@ -36,6 +36,20 @@
             </StackPanel>
         </Border>
 
+        <!-- tracking -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Tracking" Style="{StaticResource Section}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Continue the last slice if the same task starts again within" VerticalAlignment="Center" />
+                    <TextBox x:Name="ResumeGapBox" Width="50" Margin="8,0" TextAlignment="Center" />
+                    <TextBlock Text="seconds" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                           Text="Avoids slivers of the same task after a quick stop or switch; the short gap counts as worked. 0 = always start a new slice (0–600)." />
+            </StackPanel>
+        </Border>
+
         <!-- hotkey -->
         <Border Style="{StaticResource Card}">
             <StackPanel>

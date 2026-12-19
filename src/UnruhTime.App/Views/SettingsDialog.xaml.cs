@@ -4,12 +4,13 @@ using System.Windows;
 using Microsoft.Win32;
 using UnruhTime.Core;
 using UnruhTime.Core.Data;
+using UnruhTime.Core.Services;
 using UnruhTime.App.Shell;
 using UnruhTime.App.ViewModels;
 
 namespace UnruhTime.App.Views;
 
-/// <summary>Settings: autostart, report format, hotkey, absence detection, database location.</summary>
+/// <summary>Settings: autostart, report format, resume gap, hotkey, absence detection, database location.</summary>
 public partial class SettingsDialog : Window
 {
     private readonly UnruhApp _app;
@@ -33,6 +34,7 @@ public partial class SettingsDialog : Window
         DecimalBox.IsChecked = app.Settings.GetBool(ReportViewModel.DecimalHoursKey, false);
         AbsenceBox.IsChecked = app.Absence.Enabled;
         ThresholdBox.Text = app.Absence.Threshold.TotalMinutes.ToString(CultureInfo.InvariantCulture);
+        ResumeGapBox.Text = app.Tracking.ResumeGap.TotalSeconds.ToString(CultureInfo.InvariantCulture);
         UpdateHotkey();
 
         _configuredDb = AppConfig.Load().DatabasePath is { Length: > 0 } configured ? configured : UnruhDatabase.StandardPath;
@@ -88,6 +90,7 @@ public partial class SettingsDialog : Window
         try
         {
             var threshold = AbsenceSettings.ParseThreshold(ThresholdBox.Text);
+            var resumeGap = ResumeSettings.ParseGap(ResumeGapBox.Text);
             var db = DbBox.Text.Trim();
             if (db.Length == 0)
             {
@@ -106,6 +109,8 @@ public partial class SettingsDialog : Window
             _app.Settings.SetBool(AbsenceSettings.EnabledKey, AbsenceBox.IsChecked == true);
             _app.Settings.Set(AbsenceSettings.ThresholdKey,
                 threshold == AbsenceSettings.DefaultThreshold ? null : threshold.TotalMinutes.ToString(CultureInfo.InvariantCulture));
+            _app.Settings.Set(ResumeSettings.GapKey,
+                resumeGap == ResumeSettings.DefaultGap ? null : resumeGap.TotalSeconds.ToString(CultureInfo.InvariantCulture));
             _shell.SetDecimalHours(DecimalBox.IsChecked == true);
 
             if (AutostartBox.IsChecked == true)

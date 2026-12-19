@@ -167,6 +167,61 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
         return (slice with { End = at, TaskId = beforeTask }, new TimeSlice(afterId, afterTask, at, slice.End, slice.Note));
     }
 
+    /// <summary>
+    /// Merges slices of one task into a single slice from the earliest start to the latest end; the
+    /// gaps between them count as worked. No slice of another task may lie in between. The earliest
+    /// slice keeps its id and takes the notes and log entries of the others. Merging the running
+    /// slice keeps the result running.
+    /// </summary>
+    public TimeSlice Merge(IEnumerable<long> sliceIds)
+    {
+        using var s = db.Session();
+        var slices = sliceIds.Distinct().Select(id => GetSlice(s, id)).OrderBy(x => x.Start).ToList();
+        if (slices.Count < 2)
+        {
+            throw new UnruhException("Please select at least two slices to merge.");
+        }
+
+        if (slices.Select(x => x.TaskId).Distinct().Count() > 1)
+        {
+            throw new UnruhException("Only slices of the same task can be merged.");
+        }
+
+        var first = slices[0];
+        var running = slices.FirstOrDefault(x => x.IsRunning);
+        DateTimeOffset? end = running is not null ? null : slices.Max(x => x.End!.Value);
+        var ids = slices.Select(x => x.Id).ToHashSet();
+        var between = s.Query(
+                $"""
+                SELECT {SliceColumns} FROM time_entry
+                WHERE start_utc < @end AND COALESCE(end_utc, 9223372036854775807) > @start
+                ORDER BY start_utc
+                """,
+                Mapping.Slice,
+                ("@start", ToUnix(first.Start)), ("@end", end is { } e ? ToUnix(e) : long.MaxValue))
+            .FirstOrDefault(x => !ids.Contains(x.Id));
+        if (between is not null)
+        {
+            var other = TaskService.Get(s, between.TaskId);
+            throw new UnruhException(
+                $"A slice of '{other.Name}' ({Local(between.Start):HH:mm}) lies between them. Only neighbouring slices can be merged.");
+        }
+
+        var notes = slices.Select(x => x.Note).OfType<string>().Distinct().ToList();
+        var note = notes.Count == 0 ? null : string.Join("; ", notes);
+        foreach (var other in slices.Skip(1))
+        {
+            s.Exec("UPDATE log_entry SET slice_id = @first WHERE slice_id = @id", ("@first", first.Id), ("@id", other.Id));
+            s.Exec("DELETE FROM time_entry WHERE id = @id", ("@id", other.Id));
+        }
+
+        s.Exec(
+            "UPDATE time_entry SET end_utc = @end, note = @note WHERE id = @id",
+            ("@end", end is { } en ? ToUnix(en) : null), ("@note", note), ("@id", first.Id));
+        s.Commit();
+        return first with { End = end, Note = note };
+    }
+
     /// <summary>The log entries written in a slice go with it when it moves to another task.</summary>
     private static void MoveLogEntries(DbSession s, long sliceId, long taskId)
         => s.Exec("UPDATE log_entry SET task_id = @task WHERE slice_id = @id", ("@task", taskId), ("@id", sliceId));

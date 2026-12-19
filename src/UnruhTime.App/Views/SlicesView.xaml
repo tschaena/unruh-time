@@ -295,6 +295,12 @@
                     <TextBlock Style="{StaticResource ToolLabel}" Text="Delete" />
                 </StackPanel>
             </Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding MergeCommand}" ToolTip="Merge: join the selected slices of one task into one">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE71B;" />
+                    <TextBlock Style="{StaticResource ToolLabel}" Text="Merge" />
+                </StackPanel>
+            </Button>
             <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding ReassignCommand}" ToolTip="Reassign: move the selected slices to another task">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8AB;" />
@@ -379,6 +385,7 @@
                             <MenuItem Header="Edit… / fill gap…" Command="{Binding EditCommand}" InputGestureText="Enter" />
                             <MenuItem Header="Split…" Command="{Binding SplitCommand}" />
                             <MenuItem Header="Reassign…" Command="{Binding ReassignCommand}" />
+                            <MenuItem Header="Merge" Command="{Binding MergeCommand}" />
                             <MenuItem Header="Add log entry…" Command="{Binding AddLogEntryCommand}"
                                       ToolTip="Write down what you did in this slice" />
                             <Separator />

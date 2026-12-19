@@ -58,6 +58,9 @@ Status: **draft v1**, for review before implementation.
   running one at the same instant.
 - Slices never overlap (enforced on edit; an overlapping edit is rejected
   with a clear message).
+- **Resume instead of sliver**: starting a task whose slice ended just before
+  (no other slice in between, gap ≤ the resume gap, default 30 s, setting
+  0–600 s, 0 = off) continues that slice; the gap counts as worked.
 - Times are stored in UTC, displayed in local time.
 
 ### Log entry
@@ -167,8 +170,8 @@ Status: **draft v1**, for review before implementation.
   (remembered per tab; the Day tab starts oldest first); gaps stay between
   their slices.
 - In both views: add, edit (task / date / start / end / note), delete, split
-  and reassign slices (3.5); multi-select for reassigning or deleting several
-  at once. Double-click or `Enter` edits a slice; on a gap it adds a slice
+  reassign and merge slices (3.5); multi-select for reassigning, merging or
+  deleting several at once. Double-click or `Enter` edits a slice; on a gap it adds a slice
   that fills the gap. Wherever a task is chosen, typing a new name creates
   it in the default phase.
 - Notes on slices are shown in exports.
@@ -182,6 +185,11 @@ Status: **draft v1**, for review before implementation.
   (existing or newly created); the part before keeps the original task by
   default. Splitting at several points is possible by repeating.
 - **Reassign time slice**: move one or more slices to another task.
+- **Merge time slices**: two or more slices of one task with no slice of
+  another task between them become one slice (earliest start to latest end;
+  the gaps count as worked, asks first if they add up to ≥ 1 min). Notes are
+  joined, log entries move to the merged slice; merging the running slice
+  keeps it running.
 - **Add manual slice**: add a time slice for a task with start/end
   (rejected if it overlaps).
 - **Move task**: to another phase (with all its slices).

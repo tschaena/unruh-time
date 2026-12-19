@@ -1,4 +1,5 @@
 using UnruhTime.Core;
+using UnruhTime.Core.Services;
 
 namespace UnruhTime.Tests;
 
@@ -121,6 +122,68 @@ public class SliceTests : IDisposable
         Assert.Equal(2, day.Count);
         Assert.Equal("A", day[0].Task.Name);
         Assert.Equal("B", day[1].Task.Name);
+    }
+
+    [Fact]
+    public void StartingTheSameTaskRightAfterStopResumesItsSlice()
+    {
+        var first = _t.App.Tracking.Start(_a.Id, _t.At(9, 0));
+        _t.App.Tracking.Stop(_t.At(10, 0));
+        var resumed = _t.App.Tracking.Start(_a.Id, _t.At(10, 0).AddSeconds(20));
+
+        Assert.Equal(first.Id, resumed.Id);
+        Assert.Equal(_t.At(9, 0), _t.App.Tracking.GetRunning()!.Slice.Start);
+        Assert.Single(_t.App.Slices.OfTask(_a.Id));
+    }
+
+    [Fact]
+    public void ResumeNeedsSameTaskAndShortGap()
+    {
+        _t.App.Tracking.Start(_a.Id, _t.At(9, 0));
+        _t.App.Tracking.Stop(_t.At(10, 0));
+        _t.App.Tracking.Start(_a.Id, _t.At(10, 1)); // 60 s > 30 s default
+        Assert.Equal(2, _t.App.Slices.OfTask(_a.Id).Count);
+
+        _t.App.Tracking.Start(_b.Id, _t.At(11, 0));
+        _t.App.Tracking.Start(_a.Id, _t.At(11, 0).AddSeconds(5)); // B lies in between
+        Assert.Equal(3, _t.App.Slices.OfTask(_a.Id).Count);
+
+        _t.App.Settings.Set(ResumeSettings.GapKey, "0");
+        _t.App.Tracking.Stop(_t.At(12, 0));
+        _t.App.Tracking.Start(_a.Id, _t.At(12, 0).AddSeconds(1));
+        Assert.Equal(4, _t.App.Slices.OfTask(_a.Id).Count);
+        Assert.Throws<UnruhException>(() => ResumeSettings.ParseGap("601"));
+    }
+
+    [Fact]
+    public void MergeJoinsSlicesOfOneTask()
+    {
+        var x = _t.App.Slices.Add(_a.Id, _t.At(9, 0), _t.At(10, 0), "one");
+        var y = _t.App.Slices.Add(_a.Id, _t.At(10, 0).AddSeconds(4), _t.At(11, 0), "two");
+        var running = _t.App.Tracking.Start(_a.Id, _t.At(12, 0));
+        var entry = _t.App.Log.Add(_a.Id, "in the running slice", sliceId: running.Id);
+
+        var merged = _t.App.Slices.Merge([running.Id, y.Id, x.Id]);
+
+        Assert.Equal(x.Id, merged.Id);
+        Assert.Null(merged.End);
+        Assert.Equal("one; two", merged.Note);
+        var slices = _t.App.Slices.OfTask(_a.Id);
+        Assert.Single(slices);
+        Assert.Equal(x.Id, _t.App.Tracking.GetRunning()!.Slice.Id);
+        Assert.Equal(x.Id, _t.App.Log.Get(entry.Id).Entry.SliceId);
+    }
+
+    [Fact]
+    public void MergeRejectsOtherTasksAndForeignSlicesBetween()
+    {
+        var x = _t.App.Slices.Add(_a.Id, _t.At(9, 0), _t.At(10, 0));
+        var b = _t.App.Slices.Add(_b.Id, _t.At(10, 0), _t.At(10, 30));
+        var y = _t.App.Slices.Add(_a.Id, _t.At(10, 30), _t.At(11, 0));
+
+        Assert.Throws<UnruhException>(() => _t.App.Slices.Merge([x.Id, y.Id]));
+        Assert.Throws<UnruhException>(() => _t.App.Slices.Merge([x.Id, b.Id]));
+        Assert.Throws<UnruhException>(() => _t.App.Slices.Merge([x.Id]));
     }
 
     public void Dispose() => _t.Dispose();

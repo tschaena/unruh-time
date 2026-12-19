@@ -325,6 +325,7 @@ public sealed partial class SlicesViewModel : ObservableObject
         EditCommand.NotifyCanExecuteChanged();
         SplitCommand.NotifyCanExecuteChanged();
         ReassignCommand.NotifyCanExecuteChanged();
+        MergeCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
     }
 
@@ -583,6 +584,29 @@ public sealed partial class SlicesViewModel : ObservableObject
         {
             Run(() => _app.Slices.Reassign(ids, task));
         }
+    }
+
+    private bool SlicesOfOneTask()
+        => _selection.Count > 1 && _selection.All(r => r.IsSlice) && _selection.Select(r => r.Info!.Task.Id).Distinct().Count() == 1;
+
+    /// <summary>Merges the selected slices of one task into one; asks first if the gaps between them add up to a minute or more.</summary>
+    [RelayCommand(CanExecute = nameof(SlicesOfOneTask))]
+    private void Merge()
+    {
+        var slices = _selection.Where(r => r.IsSlice).Select(r => r.Info!.Slice).OrderBy(x => x.Start).ToList();
+        var now = _app.Clock.GetUtcNow();
+        var span = (slices.Any(x => x.IsRunning) ? now : slices.Max(x => x.End!.Value)) - slices[0].Start;
+        var worked = slices.Aggregate(TimeSpan.Zero, (sum, x) => sum + ((x.End ?? now) - x.Start));
+        var gaps = span - worked;
+        if (gaps >= TimeSpan.FromMinutes(1)
+            && MessageBox.Show(Owner!,
+                $"Merge these {slices.Count} slices of '{_selection[0].TaskName}'?\n\nThe gaps between them ({Duration.FormatHmDisplay(gaps)}) will count as worked time.",
+                "Merge time slices", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK) != MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        Run(() => _app.Slices.Merge(slices.Select(x => x.Id)));
     }
 
     [RelayCommand(CanExecute = nameof(AnySlices))]

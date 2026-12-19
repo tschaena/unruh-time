@@ -6,6 +6,29 @@ namespace UnruhTime.Core.Services;
 /// <summary>The running slice together with its task and phase.</summary>
 public sealed record RunningSlice(TimeSlice Slice, TaskItem Task, Phase Phase);
 
+/// <summary>Setting key and default of resuming a slice that ended moments ago.</summary>
+public static class ResumeSettings
+{
+    /// <summary>Largest gap, in seconds, after which starting the same task continues its last slice (0 = never).</summary>
+    public const string GapKey = "tracking.resumeGapSeconds";
+
+    public static readonly TimeSpan DefaultGap = TimeSpan.FromSeconds(30);
+
+    public static readonly TimeSpan MaxGap = TimeSpan.FromMinutes(10);
+
+    /// <summary>Parses a gap in seconds (0–600).</summary>
+    public static TimeSpan ParseGap(string text)
+    {
+        if (!int.TryParse(text.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+            || seconds < 0 || seconds > MaxGap.TotalSeconds)
+        {
+            throw new UnruhException($"'{text}' is not a valid gap. Use whole seconds between 0 and {MaxGap.TotalSeconds}.");
+        }
+
+        return TimeSpan.FromSeconds(seconds);
+    }
+}
+
 /// <summary>Starting, stopping and switching the timer. At most one slice runs at a time.</summary>
 public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
 {
@@ -16,8 +39,23 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
     }
 
     /// <summary>
+    /// The largest gap after which starting a task continues its slice that just ended instead of
+    /// beginning a new one (zero = never).
+    /// </summary>
+    public TimeSpan ResumeGap
+    {
+        get
+        {
+            using var s = db.Session();
+            return GetResumeGap(s);
+        }
+    }
+
+    /// <summary>
     /// Starts tracking a task, at <paramref name="at"/> (retroactive switch) or now. A running slice
-    /// of another task is cut at the same instant. Starting a done task reopens it.
+    /// of another task is cut at the same instant. Starting a done task reopens it. If the slice
+    /// just before is of the same task and ended no more than <see cref="ResumeGap"/> earlier, it
+    /// is continued instead of beginning a new one (the gap counts as worked).
     /// </summary>
     public TimeSlice Start(TaskRef taskRef, DateTimeOffset? at = null)
     {
@@ -55,6 +93,13 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         if (task.State != TaskState.Open)
         {
             s.Exec("UPDATE task SET status = 'open' WHERE id = @id", ("@id", taskId));
+        }
+
+        if (ResumablePrevious(s, taskId, start) is { } previous)
+        {
+            s.Exec("UPDATE time_entry SET end_utc = NULL WHERE id = @id", ("@id", previous.Id));
+            s.Commit();
+            return previous with { End = null };
         }
 
         var id = s.Insert(
@@ -141,6 +186,28 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         var end = new DateTimeOffset(localNow.Date.AddDays(1), clock.LocalTimeZone.GetUtcOffset(localNow.Date.AddDays(1)));
         return TotalForTask(taskId, start, end);
     }
+
+    /// <summary>The slice that ended last at or before <paramref name="start"/>, if it is of the task and ended within the resume gap.</summary>
+    private static TimeSlice? ResumablePrevious(DbSession s, long taskId, DateTimeOffset start)
+    {
+        var gap = GetResumeGap(s);
+        if (gap <= TimeSpan.Zero)
+        {
+            return null;
+        }
+
+        var previous = s.QuerySingle(
+            $"SELECT {SliceColumns} FROM time_entry WHERE end_utc IS NOT NULL AND end_utc <= @start ORDER BY end_utc DESC LIMIT 1",
+            Mapping.Slice,
+            ("@start", ToUnix(start)));
+        return previous is { End: { } end } && previous.TaskId == taskId && start - end <= gap ? previous : null;
+    }
+
+    private static TimeSpan GetResumeGap(DbSession s)
+        => s.Scalar("SELECT value FROM setting WHERE key = @key", ("@key", ResumeSettings.GapKey)) is string v
+           && int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+            ? TimeSpan.FromSeconds(Math.Clamp(seconds, 0, (int)ResumeSettings.MaxGap.TotalSeconds))
+            : ResumeSettings.DefaultGap;
 
     internal static TimeSlice? GetRunningSlice(DbSession s)
         => s.QuerySingle($"SELECT {SliceColumns} FROM time_entry WHERE end_utc IS NULL", Mapping.Slice);
