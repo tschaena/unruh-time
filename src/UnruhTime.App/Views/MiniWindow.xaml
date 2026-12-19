@@ -68,19 +68,19 @@
 
             <TextBlock Grid.Column="2" Text="{Binding Elapsed}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center" Margin="8,0" />
 
-            <Button x:Name="LogButton" Grid.Column="3" Command="{Binding QuickLogCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0"
+            <Button x:Name="LogButton" Grid.Column="3" AutomationProperties.Name="Log entry" Command="{Binding QuickLogCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0"
                     ToolTip="Log entry: write down what you did (Enter adds, Esc closes)">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE70F;" />
             </Button>
             <!-- quick log: one text field right below the pen button -->
-            <Popup x:Name="QuickLogPopup" Grid.Column="3" PlacementTarget="{Binding ElementName=LogButton}" Placement="Bottom"
-                   HorizontalOffset="-200" VerticalOffset="4" AllowsTransparency="True" StaysOpen="False"
+            <Popup x:Name="QuickLogPopup" Grid.Column="3" PlacementTarget="{Binding ElementName=LogButton}" Placement="Custom"
+                   AllowsTransparency="True" StaysOpen="False"
                    IsOpen="{Binding IsQuickLogOpen}" Opened="QuickLogPopup_Opened">
                 <Border Padding="4" CornerRadius="6" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                         BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
                         LayoutTransform="{Binding LayoutTransform, ElementName=Root}">
                     <Grid Width="300">
-                        <TextBox x:Name="QuickLogBox" Text="{Binding QuickLogText, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox x:Name="QuickLogBox" AutomationProperties.Name="Log entry text" Text="{Binding QuickLogText, UpdateSourceTrigger=PropertyChanged}"
                                  PreviewKeyDown="QuickLogBox_PreviewKeyDown" />
                         <TextBlock Text="{Binding QuickLogHint}" IsHitTestVisible="False" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="12,0,8,0"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
@@ -99,22 +99,32 @@
                 </Border>
             </Popup>
             <Button Grid.Column="4" Command="{Binding StartStopCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="ToolTip" Value="Resume last task" />
+                        <Setter Property="AutomationProperties.Name" Value="Resume last task" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                <Setter Property="ToolTip" Value="Stop" />
+                                <Setter Property="AutomationProperties.Name" Value="Stop" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Text" Value="&#xE768;" />
-                            <Setter Property="ToolTip" Value="Resume last task" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsRunning}" Value="True">
                                     <Setter Property="Text" Value="&#xE71A;" />
-                                    <Setter Property="ToolTip" Value="Stop" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
             </Button>
-            <Button Grid.Column="5" Command="{Binding SwitchCommand}" Width="32" Height="30" Padding="0"
+            <Button Grid.Column="5" Command="{Binding SwitchCommand}" AutomationProperties.Name="Switch or create task" Width="32" Height="30" Padding="0"
                     ToolTip="{Binding HotkeyText, StringFormat='Switch or create task ({0})'}">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE8AB;" />
             </Button>

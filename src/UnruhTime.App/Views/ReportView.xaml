@@ -54,7 +54,7 @@
             <CheckBox Content="Decimal hours" IsChecked="{Binding DecimalHours}" Margin="16,0,0,0"
                       ToolTip="Show durations as 2.25 h instead of 2:15:00" />
 
-            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Click="Export_Click">
+            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Click="Export_Click" AutomationProperties.Name="Export">
                 <Button.Content>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEDE1;" VerticalAlignment="Center" Margin="0,0,8,0" />

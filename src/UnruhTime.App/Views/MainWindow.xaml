@@ -65,13 +65,13 @@
                                 <Setter TargetName="PlayIcon" Property="Visibility" Value="Collapsed" />
                                 <Setter TargetName="StopIcon" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="Icon" Property="Opacity" Value="1" />
+                                <Setter Property="ToolTip" Value="Stop" />
+                                <Setter Property="AutomationProperties.Name" Value="Stop" />
                             </DataTrigger>
                             <!-- on the selection colour the icons take the row's text colour, for contrast -->
                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
                                 <Setter TargetName="PlayIcon" Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridCell}}" />
                                 <Setter TargetName="StopIcon" Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridCell}}" />
-                                <Setter Property="ToolTip" Value="Stop" />
-                                <Setter Property="AutomationProperties.Name" Value="Stop" />
                             </DataTrigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Icon" Property="Opacity" Value="0.6" />
@@ -152,11 +152,11 @@
                            FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center" />
                 <Button Grid.Column="3" Content="Stop" MinWidth="80" Command="{Binding StopCommand}" />
                 <Button Grid.Column="4" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding ToggleMiniCommand}"
-                        ToolTip="Show / hide the mini window">
+                        ToolTip="Show / hide the mini window" AutomationProperties.Name="Mini window">
                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IconFontSize}" Text="&#xE8A7;" />
                 </Button>
                 <Button Grid.Column="5" Margin="8,0,0,0" Width="36" Padding="0" Command="{Binding OpenSettingsCommand}"
-                        ToolTip="Settings (Ctrl+,)">
+                        ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings">
                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IconFontSize}" Text="&#xE713;" />
                 </Button>
             </Grid>
@@ -204,7 +204,7 @@
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
-                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding NewTaskCommand}"
+                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding NewTaskCommand}" AutomationProperties.Name="New task"
                                 Style="{DynamicResource AccentButtonStyle}" ToolTip="New task (Ctrl+N)">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" FontSize="{StaticResource SmallIconFontSize}"
@@ -375,7 +375,7 @@
                         <views:SlicesView DataContext="{Binding TaskSlices}" />
                         <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,0,0"
                                 Width="28" Height="28" Padding="0" Background="Transparent" BorderThickness="0"
-                                Command="{Binding ToggleSlicesPanelCommand}" ToolTip="Close the time slices (Ctrl+T)">
+                                Command="{Binding ToggleSlicesPanelCommand}" ToolTip="Close the time slices (Ctrl+T)" AutomationProperties.Name="Close the time slices">
                             <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource TinyIconFontSize}" Text="&#xE711;" />
                         </Button>
                     </Grid>

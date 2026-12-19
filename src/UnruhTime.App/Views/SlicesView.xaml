@@ -192,10 +192,10 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Visibility="{Binding IsDayView, Converter={StaticResource BoolToVisibility}}">
-                    <Button Style="{StaticResource IconButton}" Command="{Binding PreviousDayCommand}" ToolTip="Previous day (Alt+Left)">
+                    <Button Style="{StaticResource IconButton}" Command="{Binding PreviousDayCommand}" ToolTip="Previous day (Alt+Left)" AutomationProperties.Name="Previous day">
                         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE76B;" />
                     </Button>
-                    <Button Style="{StaticResource IconButton}" Margin="4,0,0,0" Command="{Binding NextDayCommand}" ToolTip="Next day (Alt+Right)">
+                    <Button Style="{StaticResource IconButton}" Margin="4,0,0,0" Command="{Binding NextDayCommand}" ToolTip="Next day (Alt+Right)" AutomationProperties.Name="Next day">
                         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE76C;" />
                     </Button>
                 </StackPanel>
@@ -278,55 +278,55 @@
             </Grid>
             <Button Grid.Column="2" Content="Log" Margin="8,0,0,0" MinWidth="56" Command="{Binding AddCommand}"
                     ToolTip="Add the log entry (Enter)" />
-            <Button Grid.Column="3" Margin="8,0,0,0" Style="{StaticResource IconButton}" Command="{Binding CopyMarkdownCommand}"
+            <Button Grid.Column="3" Margin="8,0,0,0" Style="{StaticResource IconButton}" Command="{Binding CopyMarkdownCommand}" AutomationProperties.Name="Copy the day's log as Markdown"
                     ToolTip="Copy the day's log as Markdown for your journal (Ctrl+Shift+C)">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IconFontSize}" Text="&#xE8C8;" />
             </Button>
-            <ToggleButton Grid.Column="4" Margin="8,0,0,0" Width="34" Height="32" Padding="0" IsChecked="{Binding ShowMarkdown}"
+            <ToggleButton Grid.Column="4" Margin="8,0,0,0" Width="34" Height="32" Padding="0" IsChecked="{Binding ShowMarkdown}" AutomationProperties.Name="Show Markdown"
                           ToolTip="Show the day's log as Markdown beside the slices">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource IconFontSize}" Text="&#xE8A5;" />
             </ToggleButton>
         </Grid>
 
         <DockPanel Grid.Row="3" Margin="0,16,0,8" LastChildFill="False">
-            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding DeleteCommand}" ToolTip="Delete (Del)">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding DeleteCommand}" AutomationProperties.Name="Delete" ToolTip="Delete (Del)">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE74D;" />
                     <TextBlock Style="{StaticResource ToolLabel}" Text="Delete" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding MergeCommand}" ToolTip="Merge: join the selected slices of one task into one">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding MergeCommand}" AutomationProperties.Name="Merge" ToolTip="Merge: join the selected slices of one task into one">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE71B;" />
                     <TextBlock Style="{StaticResource ToolLabel}" Text="Merge" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding ReassignCommand}" ToolTip="Reassign: move the selected slices to another task">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding ReassignCommand}" AutomationProperties.Name="Reassign" ToolTip="Reassign: move the selected slices to another task">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8AB;" />
                     <TextBlock Style="{StaticResource ToolLabel}" Text="Reassign" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding SplitCommand}" ToolTip="Split: give one part of the slice to another task">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding SplitCommand}" AutomationProperties.Name="Split" ToolTip="Split: give one part of the slice to another task">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8C6;" />
                     <TextBlock Style="{StaticResource ToolLabel}" Text="Split" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding EditCommand}" ToolTip="Edit (Enter or double-click)">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding EditCommand}" AutomationProperties.Name="Edit" ToolTip="Edit (Enter or double-click)">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE70F;" />
                     <TextBlock Style="{StaticResource ToolLabel}" Text="Edit" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Left" Command="{Binding AddCommand}" Padding="10,5" ToolTip="Add a time slice (Ctrl+Shift+N)"
+            <Button DockPanel.Dock="Left" Command="{Binding AddCommand}" Padding="10,5" ToolTip="Add a time slice (Ctrl+Shift+N)" AutomationProperties.Name="Add slice"
                     Style="{DynamicResource AccentButtonStyle}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBlock Text="Add slice" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Left" Margin="8,0,0,0" Style="{StaticResource ToolButton}" Command="{Binding ToggleSortCommand}"
+            <Button DockPanel.Dock="Left" Margin="8,0,0,0" Style="{StaticResource ToolButton}" Command="{Binding ToggleSortCommand}" AutomationProperties.Name="{Binding SortText}"
                     ToolTip="{Binding SortToolTip}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource ToolIcon}" Text="{Binding SortGlyph}" />

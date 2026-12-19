@@ -28,9 +28,25 @@ public partial class MiniWindow : Window
         InitializeComponent();
         DataContext = viewModel;
         Width = DefaultWidth;
+        QuickLogPopup.CustomPopupPlacementCallback = PlaceQuickLog;
         // the mini window never takes the focus by itself; typing into the quick log field needs it
         viewModel.QuickLogOpened += (_, _) => Activate();
         Deactivated += (_, _) => viewModel.IsQuickLogOpen = false;
+    }
+
+    /// <summary>
+    /// Quick log box: right edge on the right edge of the log button, just below it;
+    /// above it when the screen has no room below.
+    /// </summary>
+    private static CustomPopupPlacement[] PlaceQuickLog(Size popup, Size target, Point offset)
+    {
+        var gap = target.Height / 8;
+        var x = target.Width - popup.Width;
+        return
+        [
+            new CustomPopupPlacement(new Point(x, target.Height + gap), PopupPrimaryAxis.Horizontal),
+            new CustomPopupPlacement(new Point(x, -popup.Height - gap), PopupPrimaryAxis.Horizontal),
+        ];
     }
 
     private void QuickLogPopup_Opened(object? sender, EventArgs e)
