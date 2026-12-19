@@ -42,10 +42,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid Background="Transparent">
-                            <TextBlock x:Name="Icon" Text="&#xE768;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Grid x:Name="Icon" Background="Transparent" Opacity="0" SnapsToDevicePixels="True" UseLayoutRounding="True">
+                            <!-- solid shapes: crisper than thin outline glyphs at this size -->
+                            <Path x:Name="PlayIcon" Data="M0,0 L8,4.5 L0,9 Z" Stretch="None" Margin="2,0,0,0"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Rectangle x:Name="StopIcon" Width="8" Height="8" RadiusX="1.5" RadiusY="1.5"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                                       Fill="{DynamicResource SystemFillColorSuccessBrush}" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
@@ -55,12 +59,17 @@
                                 <Setter TargetName="Icon" Property="Opacity" Value="1" />
                             </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                <Setter TargetName="PlayIcon" Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                <Setter TargetName="Icon" Property="Text" Value="&#xE71A;" />
+                                <Setter TargetName="PlayIcon" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="StopIcon" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="Icon" Property="Opacity" Value="1" />
-                                <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                            </DataTrigger>
+                            <!-- on the selection colour the icons take the row's text colour, for contrast -->
+                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridCell}}" Value="True">
+                                <Setter TargetName="PlayIcon" Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridCell}}" />
+                                <Setter TargetName="StopIcon" Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridCell}}" />
                                 <Setter Property="ToolTip" Value="Stop" />
                                 <Setter Property="AutomationProperties.Name" Value="Stop" />
                             </DataTrigger>
@@ -71,6 +80,16 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- Text in the task list cells: vertically centred, so it lines up with the start / stop icon -->
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="CellTextRight" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+            <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
 
         <!-- Splitter between the task list and the time slices panel: a thin line that shows a grip on hover -->
@@ -284,25 +303,20 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTextColumn Header="Task" Binding="{Binding Name}" Width="*" MinWidth="160" />
+                            <DataGridTextColumn Header="Task" Binding="{Binding Name}" Width="*" MinWidth="160" ElementStyle="{StaticResource CellText}" />
                             <DataGridTextColumn Header="Planned" Binding="{Binding PlannedText}" Width="80" MinWidth="80">
                                 <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right" />
-                                    </Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CellTextRight}" />
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="Actual" Binding="{Binding ActualText}" Width="80" MinWidth="80">
                                 <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right" />
-                                    </Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CellTextRight}" />
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
                             <DataGridTextColumn Header="Diff" Binding="{Binding DiffText}" Width="80" MinWidth="80">
                                 <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CellTextRight}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsOver}" Value="True">
                                                 <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
@@ -332,7 +346,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="80" MinWidth="80" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="80" MinWidth="80" ElementStyle="{StaticResource CellText}" />
                         </DataGrid.Columns>
                     </DataGrid>
 
