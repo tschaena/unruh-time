@@ -7,6 +7,7 @@
     <!-- Colours come from the Fluent theme (light / dark): SystemFillColorSuccessBrush for running,
          SystemFillColorCriticalBrush for over plan and errors, TextFillColorSecondaryBrush for secondary
          text (hints, details, placeholders) instead of lowering the opacity.
+         Themes/Contrast.*.xaml strengthen the Fluent strokes, fills and secondary text (see ContrastTheme).
          Spacing follows a 4 px grid (4, 8, 12, 16, 24). -->
     <Application.Resources>
         <!-- Type ramp (Fluent): use these instead of literal font sizes -->

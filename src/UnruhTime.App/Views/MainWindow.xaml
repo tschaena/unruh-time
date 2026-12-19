@@ -255,7 +255,7 @@
                                         <Setter Property="FontWeight" Value="SemiBold" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsDone}" Value="True">
-                                        <Setter Property="Opacity" Value="0.55" />
+                                        <Setter Property="Opacity" Value="0.7" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Description}" Value="{x:Null}">
                                         <Setter Property="ToolTip" Value="{x:Null}" />

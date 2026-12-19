@@ -1,0 +1,39 @@
+<!-- Stronger contrast on top of the Fluent dark theme: card strokes there are black on dark grey and cards
+     only 5 % lighter than the window, so edges and states hardly show. Loaded by ContrastTheme. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- surfaces: lighter cards and selected tab on the window (Mica on Windows 11; WindowBackground elsewhere) -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#FF1A1A1A" />
+    <SolidColorBrush x:Key="WindowBackground" Color="#FF1A1A1A" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FF2B2B2B" />
+    <SolidColorBrush x:Key="CardBackground" Color="#FF2B2B2B" />
+    <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FF2B2B2B" />
+
+    <!-- text: secondary ≈ 10 : 1, tertiary ≈ 6.5 : 1 on the cards -->
+    <Color x:Key="TextFillColorSecondary">#D9FFFFFF</Color>
+    <Color x:Key="TextFillColorTertiary">#ADFFFFFF</Color>
+    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#D9FFFFFF" />
+    <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#ADFFFFFF" />
+
+    <!-- strokes -->
+    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#24FFFFFF" />
+    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#29FFFFFF" />
+    <SolidColorBrush x:Key="TabViewBorderBrush" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="TabViewSelectedItemBorderBrush" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#3DFFFFFF" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#52FFFFFF" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#3DFFFFFF" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#52FFFFFF" />
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#3DFFFFFF" />
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#52FFFFFF" />
+    <SolidColorBrush x:Key="DataGridHeaderBorderBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="DataGridHeaderSeparatorBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#A3FFFFFF" />
+
+    <!-- fills: badges, plan bar and timeline track -->
+    <SolidColorBrush x:Key="ControlAltFillColorSecondaryBrush" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="DataGridHeaderBackground" Color="#0FFFFFFF" />
+</ResourceDictionary>

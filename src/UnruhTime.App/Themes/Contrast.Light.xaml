@@ -1,0 +1,39 @@
+<!-- Stronger contrast on top of the Fluent light theme: its strokes are 6 % black and the window, cards and
+     the selected tab are all nearly white, so edges and states hardly show. Loaded by ContrastTheme. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- surfaces: white cards and selected tab on the window (Mica on Windows 11; WindowBackground elsewhere) -->
+    <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#FFEFEFEF" />
+    <SolidColorBrush x:Key="WindowBackground" Color="#FFEFEFEF" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="CardBackground" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FFFFFFFF" />
+
+    <!-- text: secondary ≈ 7.5 : 1, tertiary ≈ 5 : 1 on white (Fluent: 6 : 1 and 3.3 : 1) -->
+    <Color x:Key="TextFillColorSecondary">#B3000000</Color>
+    <Color x:Key="TextFillColorTertiary">#94000000</Color>
+    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#B3000000" />
+    <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#94000000" />
+
+    <!-- strokes -->
+    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#29000000" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="#29000000" />
+    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#33000000" />
+    <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#29000000" />
+    <SolidColorBrush x:Key="TabViewBorderBrush" Color="#33000000" />
+    <SolidColorBrush x:Key="TabViewSelectedItemBorderBrush" Color="#33000000" />
+    <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#33000000" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#47000000" />
+    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#5C000000" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#47000000" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#5C000000" />
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#47000000" />
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#5C000000" />
+    <SolidColorBrush x:Key="DataGridHeaderBorderBrush" Color="#38000000" />
+    <SolidColorBrush x:Key="DataGridHeaderSeparatorBrush" Color="#38000000" />
+    <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#8A000000" />
+
+    <!-- fills: badges, plan bar and timeline track (Fluent: 2 % black) -->
+    <SolidColorBrush x:Key="ControlAltFillColorSecondaryBrush" Color="#14000000" />
+    <SolidColorBrush x:Key="DataGridHeaderBackground" Color="#0D000000" />
+</ResourceDictionary>

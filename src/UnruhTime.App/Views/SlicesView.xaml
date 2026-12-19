@@ -118,7 +118,7 @@
 
         <!-- A gap between two slices -->
         <DataTemplate x:Key="GapTemplate" DataType="{x:Type vm:SliceRow}">
-            <Grid Margin="0,0" Opacity="0.75">
+            <Grid Margin="0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="4" />
                     <ColumnDefinition Width="Auto" SharedSizeGroup="Time" />

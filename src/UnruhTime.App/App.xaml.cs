@@ -38,6 +38,7 @@ public partial class App : Application
 
         DispatcherUnhandledException += OnUnhandledException;
         base.OnStartup(e);
+        Themes.ContrastTheme.Apply(this);
 
         UnruhApp core;
         try

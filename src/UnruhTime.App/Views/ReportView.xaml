@@ -132,7 +132,7 @@
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsDone}" Value="True">
-                            <Setter Property="Opacity" Value="0.6" />
+                            <Setter Property="Opacity" Value="0.7" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
