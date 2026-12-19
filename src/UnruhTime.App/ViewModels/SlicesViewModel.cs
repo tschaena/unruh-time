@@ -11,31 +11,63 @@ using UnruhTime.App.Views;
 
 namespace UnruhTime.App.ViewModels;
 
-/// <summary>One card of the slices list: a slice, or (day view) a gap between two slices.</summary>
+/// <summary>
+/// One card of the slices list: a slice with the log entries written in it, a gap between two slices
+/// (day view), or the log entries of a task that belong to no slice.
+/// </summary>
 public sealed partial class SliceRow : ObservableObject
 {
     private readonly TimeZoneInfo _zone;
 
-    private SliceRow(SliceInfo? info, DateTimeOffset start, DateTimeOffset? end, TimeZoneInfo zone, bool showDate)
+    private SliceRow(SliceInfo? info, DateTimeOffset start, DateTimeOffset? end, TimeZoneInfo zone, bool showDate,
+        IReadOnlyList<LogRow> entries, TaskItem? looseTask = null, Phase? loosePhase = null)
     {
         _zone = zone;
         Info = info;
         Start = start;
         End = end;
+        Entries = entries;
+        LooseTask = looseTask;
         var localStart = TimeZoneInfo.ConvertTime(start, zone);
         DateText = showDate ? localStart.ToString("ddd, d MMM yyyy") : string.Empty;
-        Brush = info is null ? Brushes.Transparent : TaskColors.For(info.Task.Id);
-        Key = info is null
-            ? $"gap|{start.ToUnixTimeSeconds()}|{end?.ToUnixTimeSeconds()}"
-            : $"{info.Slice.Id}|{info.Slice.Start.ToUnixTimeSeconds()}|{info.Slice.End?.ToUnixTimeSeconds()}|{info.Task.Id}|{info.Task.Name}|{info.Phase.Name}|{info.Slice.Note}";
+        var colorTask = info?.Task ?? looseTask;
+        Brush = colorTask is null ? Brushes.Transparent : TaskColors.For(colorTask.Id);
+        if (looseTask is not null)
+        {
+            _taskName = looseTask.Name;
+            _phaseText = loosePhase is { IsDefault: false } lp ? lp.Name : string.Empty;
+        }
+
+        var entriesKey = string.Join("~", entries.Select(e => $"{e.Id}:{e.Text}"));
+        Key = (info, looseTask) switch
+        {
+            ({ } i, _) => $"{i.Slice.Id}|{i.Slice.Start.ToUnixTimeSeconds()}|{i.Slice.End?.ToUnixTimeSeconds()}|{i.Task.Id}|{i.Task.Name}|{i.Phase.Name}|{i.Slice.Note}|{entriesKey}",
+            (null, { } t) => $"loose|{t.Id}|{t.Name}|{_phaseText}|{entriesKey}",
+            _ => $"gap|{start.ToUnixTimeSeconds()}|{end?.ToUnixTimeSeconds()}",
+        };
     }
+
+    private readonly string? _taskName;
+    private readonly string? _phaseText;
 
     /// <summary>Identifies the row's content; rows with the same key need no rebuild.</summary>
     public string Key { get; }
 
     public SliceInfo? Info { get; }
 
-    public bool IsGap => Info is null;
+    /// <summary>The task of a card with log entries outside any slice; null for slices and gaps.</summary>
+    public TaskItem? LooseTask { get; }
+
+    public bool IsGap => Info is null && LooseTask is null;
+
+    public bool IsSlice => Info is not null;
+
+    public bool IsLoose => LooseTask is not null;
+
+    /// <summary>The log entries written in this slice (or, for a loose card, outside any slice).</summary>
+    public IReadOnlyList<LogRow> Entries { get; }
+
+    public bool HasEntries => Entries.Count > 0;
 
     public bool IsRunning => Info?.Slice.IsRunning == true;
 
@@ -47,16 +79,18 @@ public sealed partial class SliceRow : ObservableObject
 
     public bool HasDate => DateText.Length > 0;
 
-    public string TimeText => $"{Local(Start):HH:mm:ss} – {(End is { } e ? Local(e).ToString("HH:mm:ss") : "now")}";
+    public string TimeText => IsLoose
+        ? "no slice"
+        : $"{Local(Start):HH:mm:ss} – {(End is { } e ? Local(e).ToString("HH:mm:ss") : "now")}";
 
     [ObservableProperty]
     public partial string DurationText { get; private set; } = string.Empty;
 
     public TimeSpan Duration { get; private set; }
 
-    public string TaskName => Info?.Task.Name ?? "Untracked";
+    public string TaskName => _taskName ?? Info?.Task.Name ?? "Untracked";
 
-    public string PhaseText => Info is { Phase.IsDefault: false } i ? i.Phase.Name : string.Empty;
+    public string PhaseText => _phaseText ?? (Info is { Phase.IsDefault: false } i ? i.Phase.Name : string.Empty);
 
     public bool HasPhase => PhaseText.Length > 0;
 
@@ -66,23 +100,32 @@ public sealed partial class SliceRow : ObservableObject
 
     public Brush Brush { get; }
 
-    public static SliceRow ForSlice(SliceInfo info, DateTimeOffset now, TimeZoneInfo zone, bool showDate)
+    public static SliceRow ForSlice(SliceInfo info, DateTimeOffset now, TimeZoneInfo zone, bool showDate, IReadOnlyList<LogRow> entries)
     {
-        var row = new SliceRow(info, info.Slice.Start, info.Slice.End, zone, showDate);
+        var row = new SliceRow(info, info.Slice.Start, info.Slice.End, zone, showDate, entries);
         row.Refresh(now);
         return row;
     }
 
     public static SliceRow ForGap(DateTimeOffset start, DateTimeOffset end, TimeZoneInfo zone)
     {
-        var row = new SliceRow(null, start, end, zone, showDate: false);
+        var row = new SliceRow(null, start, end, zone, showDate: false, []);
         row.Refresh(end);
         return row;
     }
 
+    /// <summary>A card for the log entries of a task that belong to no slice (shown after the slices).</summary>
+    public static SliceRow ForLooseEntries(TaskItem task, Phase phase, IReadOnlyList<LogRow> entries, TimeZoneInfo zone, bool showDate)
+        => new(null, entries[0].Info.Entry.At, entries[0].Info.Entry.At, zone, showDate, entries, task, phase);
+
     /// <summary>Updates the duration (live for the running slice).</summary>
     public void Refresh(DateTimeOffset now)
     {
+        if (IsLoose)
+        {
+            return;
+        }
+
         Duration = (End ?? now) - Start;
         DurationText = Core.Duration.FormatHms(Duration);
     }
@@ -161,7 +204,7 @@ public sealed partial class SlicesViewModel : ObservableObject
 
     /// <summary>Sort order of the list by time (remembered per tab); gaps stay between their slices.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SortText), nameof(SortGlyph))]
+    [NotifyPropertyChangedFor(nameof(SortText), nameof(SortGlyph), nameof(SortToolTip))]
     public partial bool NewestFirst { get; set; }
 
     private readonly bool _sortLoaded;
@@ -178,6 +221,8 @@ public sealed partial class SlicesViewModel : ObservableObject
     }
 
     public string SortText => NewestFirst ? "Newest first" : "Oldest first";
+
+    public string SortToolTip => $"Sorted {SortText.ToLowerInvariant()}: click to reverse the order";
 
     /// <summary>Segoe Fluent icon: arrow down (newest first) or up (oldest first).</summary>
     public string SortGlyph => NewestFirst ? "\uE74B" : "\uE74A";
@@ -247,10 +292,36 @@ public sealed partial class SlicesViewModel : ObservableObject
         Reload();
     }
 
+    /// <summary>
+    /// The log book of the day view (input line, Markdown); null in the time slices panel. Its day
+    /// follows the day shown here and the other way round.
+    /// </summary>
+    public LogViewModel? Log { get; private set; }
+
+    public bool HasLog => Log is not null;
+
+    /// <summary>Connects the day view with the log book.</summary>
+    public void AttachLog(LogViewModel log)
+    {
+        Log = log;
+        log.Day = Day;
+        log.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(LogViewModel.Day))
+            {
+                Day = log.Day;
+            }
+        };
+        OnPropertyChanged(nameof(Log));
+        OnPropertyChanged(nameof(HasLog));
+    }
+
     public void SetSelection(IReadOnlyList<SliceRow> rows)
     {
         _selection = rows;
         SelectedSliceId = rows is [{ Info: { } info }] ? info.Slice.Id : null;
+        Log?.SetTargetSlice(rows is [{ Info: { } target }] ? target : null);
+        AddLogEntryCommand.NotifyCanExecuteChanged();
         EditCommand.NotifyCanExecuteChanged();
         SplitCommand.NotifyCanExecuteChanged();
         ReassignCommand.NotifyCanExecuteChanged();
@@ -267,7 +338,15 @@ public sealed partial class SlicesViewModel : ObservableObject
         }
     }
 
-    partial void OnDayChanged(DateOnly value) => Reload();
+    partial void OnDayChanged(DateOnly value)
+    {
+        if (Log is not null)
+        {
+            Log.Day = value;
+        }
+
+        Reload();
+    }
 
     private void Tick()
     {
@@ -295,18 +374,23 @@ public sealed partial class SlicesViewModel : ObservableObject
         var zone = _app.Clock.LocalTimeZone;
         var rows = new List<SliceRow>();
 
+        IReadOnlyList<LogEntryInfo> entries = [];
+        IReadOnlyList<SliceInfo> slices = [];
         if (IsDayView)
         {
             var (from, to) = _app.Slices.DayRange(Day);
+            slices = _app.Slices.Between(from, to);
+            entries = _app.Log.OnDay(Day);
+            var bySlice = EntriesBySlice(entries, slices);
             DateTimeOffset? previousEnd = null;
-            foreach (var s in _app.Slices.Between(from, to))
+            foreach (var s in slices)
             {
                 if (previousEnd is { } pe && s.Slice.Start - pe >= MinGap)
                 {
                     rows.Add(SliceRow.ForGap(pe, s.Slice.Start, zone));
                 }
 
-                rows.Add(SliceRow.ForSlice(s, now, zone, showDate: false));
+                rows.Add(SliceRow.ForSlice(s, now, zone, showDate: false, bySlice.GetValueOrDefault(s.Slice.Id, [])));
                 previousEnd = s.Slice.End ?? now;
             }
 
@@ -325,13 +409,24 @@ public sealed partial class SlicesViewModel : ObservableObject
 
             if (Task is not null)
             {
-                rows.AddRange(_app.Slices.OfTask(Task.Id).Select(s => SliceRow.ForSlice(s, now, zone, showDate: true)));
+                slices = _app.Slices.OfTask(Task.Id);
+                entries = _app.Log.OfTask(Task.Id);
+                var bySlice = EntriesBySlice(entries, slices);
+                rows.AddRange(slices.Select(s => SliceRow.ForSlice(s, now, zone, showDate: true, bySlice.GetValueOrDefault(s.Slice.Id, []))));
             }
         }
 
         if (NewestFirst)
         {
             rows.Reverse(); // rows are built oldest first; a gap stays between its two slices
+        }
+
+        // Entries outside the slices shown: one card per task after the slices.
+        var shownSlices = slices.Select(s => s.Slice.Id).ToHashSet();
+        foreach (var group in entries.Where(e => e.Entry.SliceId is not { } id || !shownSlices.Contains(id)).GroupBy(e => e.Task.Id))
+        {
+            var first = group.First();
+            rows.Add(SliceRow.ForLooseEntries(first.Task, first.Phase, group.Select(e => ToLogRow(e)).ToList(), zone, showDate: IsTaskView));
         }
 
         if (!rows.Select(r => r.Key).SequenceEqual(Rows.Select(r => r.Key)))
@@ -357,9 +452,20 @@ public sealed partial class SlicesViewModel : ObservableObject
         UpdateTotals(now);
     }
 
+    private static Dictionary<long, IReadOnlyList<LogRow>> EntriesBySlice(IReadOnlyList<LogEntryInfo> entries, IReadOnlyList<SliceInfo> slices)
+    {
+        var ids = slices.Select(s => s.Slice.Id).ToHashSet();
+        return entries
+            .Where(e => e.Entry.SliceId is { } id && ids.Contains(id))
+            .GroupBy(e => e.Entry.SliceId!.Value)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<LogRow>)g.Select(ToLogRow).ToList());
+    }
+
+    private static LogRow ToLogRow(LogEntryInfo e) => new(e, string.Empty, e.Task.Name);
+
     private void UpdateTotals(DateTimeOffset now)
     {
-        var slices = Rows.Where(r => !r.IsGap).ToList();
+        var slices = Rows.Where(r => r.IsSlice).ToList();
         TimeSpan tracked;
         if (IsDayView)
         {
@@ -401,11 +507,13 @@ public sealed partial class SlicesViewModel : ObservableObject
 
     // ---- commands ------------------------------------------------------------------------
 
-    private bool SingleSlice() => _selection is [{ IsGap: false }];
+    private bool SingleSlice() => _selection is [{ IsSlice: true }];
 
-    private bool SingleSliceOrGap() => _selection.Count == 1;
+    private bool SingleSliceOrGap() => _selection is [{ IsLoose: false }];
 
-    private bool AnySlices() => _selection.Count > 0 && _selection.All(r => !r.IsGap);
+    private bool AnySlices() => _selection.Count > 0 && _selection.All(r => r.IsSlice);
+
+    private bool SingleSliceOrLoose() => _selection is [{ IsGap: false }];
 
     [RelayCommand]
     private void Add()
@@ -464,7 +572,7 @@ public sealed partial class SlicesViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(AnySlices))]
     private void Reassign()
     {
-        var ids = _selection.Where(r => r.Info is not null).Select(r => r.Info!.Slice.Id).ToList();
+        var ids = _selection.Where(r => r.IsSlice).Select(r => r.Info!.Slice.Id).ToList();
         var task = ChooserDialog.ChooseTask(
             Owner,
             "Reassign time slices",
@@ -480,11 +588,16 @@ public sealed partial class SlicesViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(AnySlices))]
     private void Delete()
     {
-        var rows = _selection.Where(r => r.Info is not null).ToList();
+        var rows = _selection.Where(r => r.IsSlice).ToList();
         var total = rows.Aggregate(TimeSpan.Zero, (sum, r) => sum + r.Duration);
         var text = rows.Count == 1
             ? $"Delete this slice of '{rows[0].TaskName}' ({rows[0].TimeText}, {Duration.FormatHms(total)})?"
             : $"Delete these {rows.Count} slices ({Duration.FormatHms(total)} in total)?";
+        if (rows.Any(r => r.HasEntries))
+        {
+            text += "\n\nTheir log entries are kept, without a slice.";
+        }
+
         if (rows.Any(r => r.IsRunning))
         {
             text += "\n\nThe running slice is among them; tracking stops.";
@@ -493,6 +606,49 @@ public sealed partial class SlicesViewModel : ObservableObject
         if (MessageBox.Show(Owner!, text, "Delete time slices", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK)
         {
             Run(() => _app.Slices.Delete(rows.Select(r => r.Info!.Slice.Id)));
+        }
+    }
+
+    // ---- log entries -------------------------------------------------------------------
+
+    /// <summary>Adds a log entry to the selected slice (or, for a card without slice, to its task).</summary>
+    [RelayCommand(CanExecute = nameof(SingleSliceOrLoose))]
+    private void AddLogEntry()
+    {
+        if (_selection is not [var row])
+        {
+            return;
+        }
+
+        var task = row.Info?.Task ?? row.LooseTask;
+        var at = row.Info?.Slice.Start ?? row.Start;
+        if (LogEntryDialog.ShowAdd(_app, Owner, task, at, row.Info?.Slice.Id))
+        {
+            _notifier.Notify();
+        }
+    }
+
+    [RelayCommand]
+    private void EditLogEntry(LogRow? entry)
+    {
+        if (entry is not null && LogEntryDialog.ShowEdit(_app, Owner, entry.Info))
+        {
+            _notifier.Notify();
+        }
+    }
+
+    [RelayCommand]
+    private void DeleteLogEntry(LogRow? entry)
+    {
+        if (entry is null)
+        {
+            return;
+        }
+
+        if (MessageBox.Show(Owner!, $"Delete the log entry \"{entry.Text}\"?", "Delete log entry",
+                MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK) == MessageBoxResult.OK)
+        {
+            Run(() => _app.Log.Delete([entry.Id]));
         }
     }
 

@@ -7,7 +7,7 @@ internal static class Mapping
 {
     public const string PhaseColumns = "id, name, is_default, status";
     public const string TaskColumns = "id, phase_id, name, description, planned_minutes, status, sort_order, journal_link";
-    public const string LogColumns = "id, task_id, at_utc, text";
+    public const string LogColumns = "id, task_id, at_utc, text, slice_id";
     public const string SliceColumns = "id, task_id, start_utc, end_utc, note";
 
     public static Phase Phase(SqliteDataReader r) => new(
@@ -30,7 +30,8 @@ internal static class Mapping
         r.GetInt64(0),
         r.GetInt64(1),
         DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(2)),
-        r.GetString(3));
+        r.GetString(3),
+        r.IsDBNull(4) ? null : r.GetInt64(4));
 
     public static TimeSlice Slice(SqliteDataReader r) => new(
         r.GetInt64(0),

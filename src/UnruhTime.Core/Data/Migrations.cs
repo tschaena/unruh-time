@@ -64,6 +64,18 @@ internal static class Migrations
         CREATE INDEX ix_log_task ON log_entry(task_id);
         CREATE INDEX ix_log_at   ON log_entry(at_utc);
         """,
+
+        // v3: a log entry belongs to the time slice it was written in (if any), not to a time of day.
+        """
+        ALTER TABLE log_entry ADD COLUMN slice_id INTEGER REFERENCES time_entry(id) ON DELETE SET NULL;
+        UPDATE log_entry SET slice_id = (
+            SELECT e.id FROM time_entry e
+            WHERE e.task_id = log_entry.task_id
+              AND e.start_utc <= log_entry.at_utc
+              AND (e.end_utc IS NULL OR e.end_utc > log_entry.at_utc)
+            ORDER BY e.start_utc DESC LIMIT 1);
+        CREATE INDEX ix_log_slice ON log_entry(slice_id);
+        """,
     ];
 
     public static int LatestVersion => Steps.Length;

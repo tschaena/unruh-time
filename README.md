@@ -64,7 +64,9 @@ switching between the two kinds.
 dotnet run --project src/UnruhTime.App
 ```
 
-Main window: tabs Tasks, Day, Time slices, Report and Log (`Ctrl+1`…`Ctrl+5`).
+Main window: tabs Tasks, Day and Report (`Ctrl+1`…`Ctrl+3`). Beside the
+task list a resizable panel shows the time slices of the selected task
+(**Time slices** button or `Ctrl+T`).
 Double-click or `Enter` starts/stops a task, `Ctrl+N` new task, `F2` edit,
 `Del` delete, `Ctrl+F` search, `Ctrl+,` settings (autostart, hotkey, absence
 detection, database file). The Report tab compares planned and actual time
@@ -79,7 +81,7 @@ task and press `Enter`, or type a new name to create and start it.
 `~2h` sets an estimate, `@10:30` or `@-15m` switches retroactively.
 
 Fixing time afterwards: open the **Day** tab (`Ctrl+D`, tray or mini
-window) or the **Time slices** tab of a task (`Ctrl+T`). There you can edit,
+window) or the **Time slices** panel beside the task list (`Ctrl+T`). There you can edit,
 add, delete, **split** (forgot to switch: drag the slider to the real switch
 time and give one part to another task) and **reassign** slices; "Fill…" on
 a gap adds a slice for it. Tasks can be moved to another phase or merged into
@@ -97,12 +99,15 @@ tray menu → "Import tasks…", or drop the file on the main window). A preview
 shows the phase and which tasks are new, updated or unchanged; it can make
 the phase the default and close the previous default phase.
 
-Log book for your daily journal: write down what you did during the day
-in the **Log** tab (`Ctrl+L`, `Enter` adds it to the running task), with the
-✎ button of the mini window, the tray menu ("Log entry…") or by typing
-`+ what I did` in the task picker. For another task or an earlier day use
-"Add log entry…" in the task list's context menu. "Copy Markdown" in the Log
-tab (`Ctrl+Shift+C`, or tray → "Copy today's log as Markdown") copies the day
+Log book for your daily journal: write down what you did during the day.
+An entry belongs to the time slice in which you did it (if any), and the
+**Day** tab shows it right in that slice's card. Fastest way: the ✎ button of
+the mini window opens a single text field right below it, `Enter` adds the
+entry to the running task's slice. Or use the log line of the Day tab
+(`Ctrl+L`, `Enter` adds; select a slice first to log into it), the tray
+menu ("Log entry…"), `+ what I did` in the task picker, or "Add log entry…"
+in the context menu of a slice or a task. "Copy Markdown" in the Day tab
+(`Ctrl+Shift+C`, or tray → "Copy today's log as Markdown") copies the day
 as bullets grouped by task, ready to paste into Obsidian. Give a task a
 **journal link** in its edit dialog (e.g. `Projects/Alpha`) to have it
 written as `[[Projects/Alpha]]` instead of its name.

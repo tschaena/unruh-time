@@ -153,7 +153,68 @@ public sealed partial class MiniViewModel : ObservableObject
     [RelayCommand]
     private void OpenDayView() => _openDayView();
 
-    /// <summary>Writes a log entry for the running (or last) task.</summary>
+    /// <summary>Opens the log entry dialog (task, day and slice to choose).</summary>
     [RelayCommand]
     private void LogEntry() => _openLogEntry();
+
+    /// <summary>The quick log field below the pen button is open.</summary>
+    [ObservableProperty]
+    public partial bool IsQuickLogOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string QuickLogText { get; set; } = string.Empty;
+
+    /// <summary>Placeholder of the quick log field: where the entry goes.</summary>
+    [ObservableProperty]
+    public partial string QuickLogHint { get; private set; } = string.Empty;
+
+    /// <summary>Raised when the quick log field opens, to focus it.</summary>
+    public event EventHandler? QuickLogOpened;
+
+    /// <summary>Opens the one-line log field (pen button); without any tracked task the dialog opens instead.</summary>
+    [RelayCommand]
+    private void QuickLog()
+    {
+        if (IsQuickLogOpen)
+        {
+            IsQuickLogOpen = false;
+            return;
+        }
+
+        var target = _running ?? _last;
+        if (target is null)
+        {
+            _openLogEntry();
+            return;
+        }
+
+        QuickLogHint = _running is not null ? $"What did you do?  → {target.Task.Name}" : $"What did you do?  → {target.Task.Name} (no slice)";
+        IsQuickLogOpen = true;
+        QuickLogOpened?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Adds the quick log text for the running task in its slice (or the last task) and closes the field.</summary>
+    public void SubmitQuickLog()
+    {
+        if (string.IsNullOrWhiteSpace(QuickLogText))
+        {
+            IsQuickLogOpen = false;
+            return;
+        }
+
+        try
+        {
+            _app.Log.AddQuick(QuickLogText);
+            QuickLogText = string.Empty;
+            IsQuickLogOpen = false;
+        }
+        catch (UnruhException ex)
+        {
+            QuickLogHint = ex.Message;
+            QuickLogText = string.Empty;
+            return;
+        }
+
+        _notifier.Notify();
+    }
 }

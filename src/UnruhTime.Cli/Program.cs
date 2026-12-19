@@ -540,12 +540,25 @@ public static class Program
                 return;
             }
 
+            var zone = app.Clock.LocalTimeZone;
+            string SliceText(long? sliceId)
+            {
+                if (sliceId is not { } id)
+                {
+                    return "-";
+                }
+
+                var slice = app.Slices.Get(id).Slice;
+                var end = slice.End is { } en ? TimeZoneInfo.ConvertTime(en, zone).ToString("HH:mm") : "now";
+                return $"{TimeZoneInfo.ConvertTime(slice.Start, zone):HH:mm}-{end}";
+            }
+
             Table.Print(
-                ["Id", "Time", "Task", "Entry"],
+                ["Id", "Slice", "Task", "Entry"],
                 entries.Select(e => new[]
                 {
                     e.Entry.Id.ToString(CultureInfo.InvariantCulture),
-                    TimeZoneInfo.ConvertTime(e.Entry.At, app.Clock.LocalTimeZone).ToString("HH:mm"),
+                    SliceText(e.Entry.SliceId),
                     e.Task.Name,
                     e.Entry.Text,
                 }),

@@ -92,5 +92,69 @@ public class LogTests : IDisposable
         Assert.Empty(_t.App.Log.OnDay(Day));
     }
 
+    [Fact]
+    public void EntryBelongsToTheSliceItWasWrittenIn()
+    {
+        var slice = _t.App.Slices.Add(_a.Id, _t.At(9, 0), _t.At(10, 0));
+        var inSlice = _t.App.Log.Add(_a.Id, "In the slice", _t.At(9, 30));
+        var outside = _t.App.Log.Add(_a.Id, "Outside", _t.At(11, 0));
+        var otherTask = _t.App.Log.Add(_b.Id, "Other task", _t.At(9, 30));
+
+        Assert.Equal(slice.Id, inSlice.SliceId);
+        Assert.Null(outside.SliceId);
+        Assert.Null(otherTask.SliceId);
+    }
+
+    [Fact]
+    public void AddToAGivenSliceAndMoveItOut()
+    {
+        var slice = _t.App.Slices.Add(_a.Id, _t.At(9, 0), _t.At(10, 0));
+        var e = _t.App.Log.Add(_a.Id, "Done", null, slice.Id);
+        Assert.Equal(slice.Id, e.SliceId);
+        Assert.Equal(_t.At(9, 0), e.At); // now (18:00) is outside the slice: its start keeps the day
+        Assert.Throws<UnruhException>(() => _t.App.Log.Add(_b.Id, "x", null, slice.Id));
+
+        var moved = _t.App.Log.Update(e.Id, "Done", null, null, Day);
+        Assert.Null(moved.SliceId);
+        Assert.Equal(_t.At(9, 0), moved.At); // same day: time kept
+        Assert.Null(Assert.Single(_t.App.Log.OnDay(Day)).Entry.SliceId);
+    }
+
+    [Fact]
+    public void EntriesFollowTheirSliceOnReassignSplitAndDelete()
+    {
+        var slice = _t.App.Slices.Add(_a.Id, _t.At(9, 0), _t.At(11, 0));
+        var early = _t.App.Log.Add(_a.Id, "Early", _t.At(9, 15));
+        var late = _t.App.Log.Add(_a.Id, "Late", _t.At(10, 45));
+
+        var (_, after) = _t.App.Slices.Split(slice.Id, _t.At(10, 0), afterTaskId: _b.Id);
+        Assert.Equal(_a.Id, _t.App.Log.Get(early.Id).Entry.TaskId);
+        Assert.Equal(slice.Id, _t.App.Log.Get(early.Id).Entry.SliceId);
+        Assert.Equal(_b.Id, _t.App.Log.Get(late.Id).Entry.TaskId);
+        Assert.Equal(after.Id, _t.App.Log.Get(late.Id).Entry.SliceId);
+
+        _t.App.Slices.Reassign([slice.Id], _b.Id);
+        Assert.Equal(_b.Id, _t.App.Log.Get(early.Id).Entry.TaskId);
+
+        _t.App.Slices.Delete([after.Id]);
+        var kept = _t.App.Log.Get(late.Id).Entry;
+        Assert.Null(kept.SliceId);
+        Assert.Equal("Late", kept.Text);
+    }
+
+    [Fact]
+    public void QuickEntryGoesToTheRunningSliceOrTheLastTask()
+    {
+        Assert.Throws<UnruhException>(() => _t.App.Log.AddQuick("x"));
+        var running = _t.App.Tracking.Start(_a.Id, _t.At(17, 0));
+        var e = _t.App.Log.AddQuick("Working");
+        Assert.Equal(running.Id, e.Entry.SliceId);
+
+        _t.App.Tracking.Stop();
+        var after = _t.App.Log.AddQuick("Afterwards");
+        Assert.Equal(_a.Id, after.Task.Id);
+        Assert.Null(after.Entry.SliceId);
+    }
+
     public void Dispose() => _t.Dispose();
 }

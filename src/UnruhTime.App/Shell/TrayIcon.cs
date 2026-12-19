@@ -25,7 +25,7 @@ public sealed class TrayIcon : IDisposable
         {
             ToolTipText = "Write down what you did, for the running task",
         });
-        menu.Items.Add(new ToolStripMenuItem("Log book…", null, (_, _) => shell.ShowLog()));
+        menu.Items.Add(new ToolStripMenuItem("Log book (Day)…", null, (_, _) => shell.ShowLog()));
         menu.Items.Add(new ToolStripMenuItem("Copy today's log as Markdown", null, (_, _) => shell.CopyTodaysLog()));
         menu.Items.Add(_miniItem);
         menu.Items.Add(new ToolStripMenuItem("Import tasks…", null, (_, _) => shell.ImportTasks())

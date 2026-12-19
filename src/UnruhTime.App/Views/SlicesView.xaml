@@ -29,6 +29,24 @@
             <Setter Property="Margin" Value="6,0,0,0" />
             <Setter Property="Padding" Value="10,5" />
         </Style>
+        <!-- Icon and label of a tool button: the narrow task panel shows the icon only (the tooltip names it) -->
+        <Style x:Key="ToolIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTaskView}" Value="True">
+                    <Setter Property="Margin" Value="0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ToolLabel" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsTaskView}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
         <!-- A slice card -->
         <DataTemplate x:Key="SliceTemplate" DataType="{x:Type vm:SliceRow}">
@@ -63,6 +81,35 @@
                     </StackPanel>
                     <TextBlock Text="{Binding Note}" Style="{StaticResource StatLabel}" FontSize="12" TextTrimming="CharacterEllipsis"
                                Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+                    <!-- log entries written in this slice -->
+                    <ItemsControl ItemsSource="{Binding Entries}" Margin="0,3,0,0"
+                                  Visibility="{Binding HasEntries, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:LogRow}">
+                                <Grid Background="Transparent" Margin="0,1,0,1" Cursor="Hand"
+                                      Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                      PreviewMouseLeftButtonDown="LogEntry_PreviewMouseLeftButtonDown"
+                                      ToolTip="Double-click to edit · right-click for more">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="•" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" FontSize="13" />
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Edit log entry…"
+                                                      Command="{Binding PlacementTarget.Tag.EditLogEntryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="Delete log entry…"
+                                                      Command="{Binding PlacementTarget.Tag.DeleteLogEntryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                      CommandParameter="{Binding}" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
                 <TextBlock Grid.Column="3" Text="{Binding DurationText}" FontSize="15" FontWeight="SemiBold"
                            FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center" Margin="16,0,8,0" />
@@ -110,12 +157,26 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Heading and figures -->
         <DockPanel>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,4,0">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="DockPanel.Dock" Value="Right" />
+                        <Setter Property="Margin" Value="0,0,4,0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsTaskView}" Value="True">
+                                <Setter Property="DockPanel.Dock" Value="Bottom" />
+                                <Setter Property="Margin" Value="-24,10,0,0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
                 <StackPanel Margin="24,0,0,0">
                     <TextBlock Text="TRACKED" Style="{StaticResource StatLabel}" />
                     <TextBlock Text="{Binding TrackedText}" Style="{StaticResource StatValue}" />
@@ -138,9 +199,21 @@
                         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE76C;" />
                     </Button>
                 </StackPanel>
-                <TextBlock Text="{Binding Heading}" FontSize="20" FontWeight="SemiBold" Margin="14,0,12,0"
+                <TextBlock Text="{Binding Heading}" ToolTip="{Binding Heading}" FontSize="20" FontWeight="SemiBold"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+                           FontFamily="Segoe UI Variable Display, Segoe UI">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Margin" Value="14,0,12,0" />
+                            <Style.Triggers>
+                                <!-- room for the close button of the panel -->
+                                <DataTrigger Binding="{Binding IsTaskView}" Value="True">
+                                    <Setter Property="Margin" Value="0,0,36,0" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <Button Content="Today" Command="{Binding TodayCommand}" VerticalAlignment="Center" Padding="10,4">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -172,29 +245,72 @@
         </Border>
 
         <!-- Actions -->
-        <DockPanel Grid.Row="2" Margin="0,14,0,8" LastChildFill="False">
+        <!-- Log book input (day view): what did you do, for the running task or the selected slice -->
+        <Grid Grid.Row="2" Margin="0,14,0,0" DataContext="{Binding Log}"
+              Visibility="{Binding DataContext.HasLog, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ComboBox x:Name="LogTaskBox" IsEditable="True" IsTextSearchEnabled="True"
+                      ItemsSource="{Binding TaskChoices}" SelectedItem="{Binding SelectedTaskChoice}"
+                      Text="{Binding TaskText, UpdateSourceTrigger=PropertyChanged}"
+                      ToolTip="Task of the new log entry (follows the running task or the selected slice); a new name creates a task" />
+            <Grid Grid.Column="1" Margin="8,0,0,0">
+                <TextBox x:Name="LogInputBox" Text="{Binding NewText, UpdateSourceTrigger=PropertyChanged}"
+                         PreviewKeyDown="LogInputBox_PreviewKeyDown" ToolTip="Log entry: what did you do? Enter adds it (Ctrl+L)" />
+                <TextBlock Text="{Binding InputHint}" IsHitTestVisible="False" Opacity="0.5" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=LogInputBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+            <Button Grid.Column="2" Content="Log" Margin="8,0,0,0" MinWidth="56" Command="{Binding AddCommand}"
+                    ToolTip="Add the log entry (Enter)" />
+            <Button Grid.Column="3" Margin="6,0,0,0" Style="{StaticResource IconButton}" Command="{Binding CopyMarkdownCommand}"
+                    ToolTip="Copy the day's log as Markdown for your journal (Ctrl+Shift+C)">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE8C8;" />
+            </Button>
+            <ToggleButton Grid.Column="4" Margin="6,0,0,0" Width="34" Height="32" Padding="0" IsChecked="{Binding ShowMarkdown}"
+                          ToolTip="Show the day's log as Markdown beside the slices">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Text="&#xE8A5;" />
+            </ToggleButton>
+        </Grid>
+
+        <DockPanel Grid.Row="3" Margin="0,14,0,8" LastChildFill="False">
             <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding DeleteCommand}" ToolTip="Delete (Del)">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="Delete" />
+                    <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE74D;" />
+                    <TextBlock Style="{StaticResource ToolLabel}" Text="Delete" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding ReassignCommand}" ToolTip="Move the selected slices to another task">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding ReassignCommand}" ToolTip="Reassign: move the selected slices to another task">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8AB;" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="Reassign" />
+                    <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8AB;" />
+                    <TextBlock Style="{StaticResource ToolLabel}" Text="Reassign" />
                 </StackPanel>
             </Button>
-            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding SplitCommand}" ToolTip="Split the slice and give one part to another task">
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding SplitCommand}" ToolTip="Split: give one part of the slice to another task">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C6;" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="Split" />
+                    <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE8C6;" />
+                    <TextBlock Style="{StaticResource ToolLabel}" Text="Split" />
                 </StackPanel>
             </Button>
             <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Command="{Binding EditCommand}" ToolTip="Edit (Enter or double-click)">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70F;" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="Edit" />
+                    <TextBlock Style="{StaticResource ToolIcon}" Text="&#xE70F;" />
+                    <TextBlock Style="{StaticResource ToolLabel}" Text="Edit" />
                 </StackPanel>
             </Button>
             <Button DockPanel.Dock="Left" Command="{Binding AddCommand}" Padding="10,5" ToolTip="Add a time slice (Ctrl+Shift+N)"
@@ -205,16 +321,42 @@
                 </StackPanel>
             </Button>
             <Button DockPanel.Dock="Left" Margin="8,0,0,0" Style="{StaticResource ToolButton}" Command="{Binding ToggleSortCommand}"
-                    ToolTip="Sort by time: click to reverse the order">
+                    ToolTip="{Binding SortToolTip}">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding SortGlyph}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="{Binding SortText}" />
+                    <TextBlock Style="{StaticResource ToolIcon}" Text="{Binding SortGlyph}" />
+                    <TextBlock Style="{StaticResource ToolLabel}" Text="{Binding SortText}" />
                 </StackPanel>
             </Button>
         </DockPanel>
 
-        <!-- Slices -->
-        <Border Grid.Row="3" CornerRadius="8" Padding="4"
+        <!-- Slices, and (day view) the day's log as Markdown beside them -->
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <DockPanel Grid.Column="1" Width="300" Margin="12,0,0,0">
+                <DockPanel.Style>
+                    <Style TargetType="DockPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Log.ShowMarkdown}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DockPanel.Style>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right" Content="Copy" Command="{Binding Log.CopyMarkdownCommand}"
+                            ToolTip="Copy the day's log as Markdown (Ctrl+Shift+C)" />
+                    <TextBlock Text="Markdown for your journal" VerticalAlignment="Center" FontWeight="SemiBold" />
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Log.Status}" Margin="0,6,0,0" Opacity="0.7" TextWrapping="Wrap" />
+                <TextBox Text="{Binding Log.Markdown, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" AcceptsTab="True"
+                         TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         FontFamily="Cascadia Mono, Consolas" FontSize="12" VerticalContentAlignment="Top" />
+            </DockPanel>
+        <Border Grid.Column="0" CornerRadius="8" Padding="4"
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <Grid>
@@ -237,6 +379,8 @@
                             <MenuItem Header="Edit… / fill gap…" Command="{Binding EditCommand}" InputGestureText="Enter" />
                             <MenuItem Header="Split…" Command="{Binding SplitCommand}" />
                             <MenuItem Header="Reassign…" Command="{Binding ReassignCommand}" />
+                            <MenuItem Header="Add log entry…" Command="{Binding AddLogEntryCommand}"
+                                      ToolTip="Write down what you did in this slice" />
                             <Separator />
                             <MenuItem Header="Delete…" Command="{Binding DeleteCommand}" InputGestureText="Del" />
                         </ContextMenu>
@@ -248,7 +392,7 @@
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="Nothing tracked on this day." />
+                            <Setter Property="Text" Value="Nothing tracked or logged on this day." />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsTaskView}" Value="True">
                                     <Setter Property="Text" Value="No time slices for this task yet." />
@@ -258,7 +402,7 @@
                                         <Condition Binding="{Binding IsTaskView}" Value="True" />
                                         <Condition Binding="{Binding HasTask}" Value="False" />
                                     </MultiDataTrigger.Conditions>
-                                    <Setter Property="Text" Value="Select a task on the Tasks tab to see its time slices." />
+                                    <Setter Property="Text" Value="Select a task to see its time slices." />
                                 </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -266,5 +410,25 @@
                 </TextBlock>
             </Grid>
         </Border>
+        </Grid>
+
+        <!-- Log status (e.g. "Copied …", errors), when the Markdown panel is closed -->
+        <TextBlock Grid.Row="5" Text="{Binding Log.Status}" Margin="0,6,0,0" Opacity="0.7" TextWrapping="Wrap">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Log.ShowMarkdown}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Log.Status}" Value="">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Log}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
     </Grid>
 </UserControl>

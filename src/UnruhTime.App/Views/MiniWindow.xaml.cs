@@ -28,6 +28,32 @@ public partial class MiniWindow : Window
         InitializeComponent();
         DataContext = viewModel;
         Width = DefaultWidth;
+        // the mini window never takes the focus by itself; typing into the quick log field needs it
+        viewModel.QuickLogOpened += (_, _) => Activate();
+        Deactivated += (_, _) => viewModel.IsQuickLogOpen = false;
+    }
+
+    private void QuickLogPopup_Opened(object? sender, EventArgs e)
+        => Dispatcher.BeginInvoke(() =>
+        {
+            QuickLogBox.Focus();
+            Keyboard.Focus(QuickLogBox);
+        }, System.Windows.Threading.DispatcherPriority.Input);
+
+    private void QuickLogBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var vm = (MiniViewModel)DataContext;
+        if (e.Key == Key.Enter)
+        {
+            vm.SubmitQuickLog();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            vm.QuickLogText = string.Empty;
+            vm.IsQuickLogOpen = false;
+            e.Handled = true;
+        }
     }
 
     /// <summary>Raised when the user hides the window from its context menu.</summary>

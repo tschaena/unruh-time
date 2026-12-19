@@ -21,19 +21,51 @@ public sealed class LogService(UnruhDatabase db, TimeProvider clock)
         return Info(s, GetEntry(s, id));
     }
 
-    /// <summary>Adds an entry for a task, at <paramref name="at"/> (default: now).</summary>
-    public LogEntry Add(TaskRef task, string text, DateTimeOffset? at = null)
+    /// <summary>
+    /// Adds an entry for a task. With <paramref name="sliceId"/> it belongs to that slice of the task;
+    /// otherwise to the task's slice at <paramref name="at"/> (default: now), if there is one, unless
+    /// <paramref name="inferSlice"/> is false (then it belongs to no slice).
+    /// </summary>
+    public LogEntry Add(TaskRef task, string text, DateTimeOffset? at = null, long? sliceId = null, bool inferSlice = true)
     {
         var now = clock.Now();
-        var when = Truncate(at ?? now);
         text = NormalizeText(text);
         using var s = db.Session();
         var taskId = TaskService.Resolve(s, task, now).Id;
-        var id = s.Insert(
-            "INSERT INTO log_entry (task_id, at_utc, text) VALUES (@task, @at, @text)",
-            ("@task", taskId), ("@at", ToUnix(when)), ("@text", text));
+        DateTimeOffset when;
+        if (sliceId is { } sid)
+        {
+            var slice = SliceOfTask(s, sid, taskId);
+            when = Inside(slice, at ?? now, now);
+        }
+        else
+        {
+            when = Truncate(at ?? now);
+            sliceId = inferSlice ? SliceAt(s, taskId, when)?.Id : null;
+        }
+
+        var id = Insert(s, taskId, when, text, sliceId);
         s.Commit();
-        return new LogEntry(id, taskId, when, text);
+        return new LogEntry(id, taskId, when, text, sliceId);
+    }
+
+    /// <summary>
+    /// Adds an entry for the running task in its current slice or, if nothing runs, for the last tracked
+    /// task (no slice). Fails if nothing was ever tracked.
+    /// </summary>
+    public LogEntryInfo AddQuick(string text)
+    {
+        text = NormalizeText(text);
+        var now = clock.Now();
+        using var s = db.Session();
+        var running = TrackingService.GetRunning(s);
+        var task = running?.Task ?? TrackingService.GetLast(s)?.Task
+                   ?? throw new UnruhException("Nothing has been tracked yet. Choose the task for the log entry.");
+        var sliceId = running?.Slice.Id;
+        var phase = PhaseService.Get(s, task.PhaseId);
+        var id = Insert(s, task.Id, now, text, sliceId);
+        s.Commit();
+        return new LogEntryInfo(new LogEntry(id, task.Id, now, text, sliceId), task, phase);
     }
 
     /// <summary>Adds an entry for the running task; fails if nothing is running.</summary>
@@ -44,14 +76,12 @@ public sealed class LogService(UnruhDatabase db, TimeProvider clock)
         using var s = db.Session();
         var running = TrackingService.GetRunning(s)
                       ?? throw new UnruhException("Nothing is being tracked. Choose the task for the log entry.");
-        var id = s.Insert(
-            "INSERT INTO log_entry (task_id, at_utc, text) VALUES (@task, @at, @text)",
-            ("@task", running.Task.Id), ("@at", ToUnix(now)), ("@text", text));
+        var id = Insert(s, running.Task.Id, now, text, running.Slice.Id);
         s.Commit();
-        return new LogEntryInfo(new LogEntry(id, running.Task.Id, now, text), running.Task, running.Phase);
+        return new LogEntryInfo(new LogEntry(id, running.Task.Id, now, text, running.Slice.Id), running.Task, running.Phase);
     }
 
-    /// <summary>Changes text, time and optionally the task of an entry.</summary>
+    /// <summary>Changes text, time and optionally the task of an entry; the slice follows the time.</summary>
     public LogEntry Update(long id, string text, DateTimeOffset at, TaskRef? task = null)
     {
         text = NormalizeText(text);
@@ -59,11 +89,37 @@ public sealed class LogService(UnruhDatabase db, TimeProvider clock)
         using var s = db.Session();
         var entry = GetEntry(s, id);
         var taskId = task is null ? entry.TaskId : TaskService.Resolve(s, task, clock.Now()).Id;
-        s.Exec(
-            "UPDATE log_entry SET task_id = @task, at_utc = @at, text = @text WHERE id = @id",
-            ("@task", taskId), ("@at", ToUnix(at)), ("@text", text), ("@id", id));
+        var sliceId = SliceAt(s, taskId, at)?.Id;
+        Save(s, id, taskId, at, text, sliceId);
         s.Commit();
-        return entry with { TaskId = taskId, At = at, Text = text };
+        return entry with { TaskId = taskId, At = at, Text = text, SliceId = sliceId };
+    }
+
+    /// <summary>
+    /// Changes text and task of an entry and puts it into a slice of that task (<paramref name="sliceId"/>)
+    /// or into no slice on <paramref name="day"/>. Its time stays where it fits, so the order is kept.
+    /// </summary>
+    public LogEntry Update(long id, string text, TaskRef? task, long? sliceId, DateOnly day)
+    {
+        text = NormalizeText(text);
+        var now = clock.Now();
+        using var s = db.Session();
+        var entry = GetEntry(s, id);
+        var taskId = task is null ? entry.TaskId : TaskService.Resolve(s, task, now).Id;
+        DateTimeOffset at;
+        if (sliceId is { } sid)
+        {
+            at = Inside(SliceOfTask(s, sid, taskId), entry.At, now);
+        }
+        else
+        {
+            var (from, to) = DayRange(day);
+            at = entry.At >= from && entry.At < to ? entry.At : from.AddHours(12);
+        }
+
+        Save(s, id, taskId, at, text, sliceId);
+        s.Commit();
+        return entry with { TaskId = taskId, At = at, Text = text, SliceId = sliceId };
     }
 
     public void Delete(IEnumerable<long> ids)
@@ -140,6 +196,42 @@ public sealed class LogService(UnruhDatabase db, TimeProvider clock)
         }
 
         return new string(t.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
+    }
+
+    private static long Insert(DbSession s, long taskId, DateTimeOffset at, string text, long? sliceId)
+        => s.Insert(
+            "INSERT INTO log_entry (task_id, at_utc, text, slice_id) VALUES (@task, @at, @text, @slice)",
+            ("@task", taskId), ("@at", ToUnix(at)), ("@text", text), ("@slice", sliceId));
+
+    private static void Save(DbSession s, long id, long taskId, DateTimeOffset at, string text, long? sliceId)
+        => s.Exec(
+            "UPDATE log_entry SET task_id = @task, at_utc = @at, text = @text, slice_id = @slice WHERE id = @id",
+            ("@task", taskId), ("@at", ToUnix(at)), ("@text", text), ("@slice", sliceId), ("@id", id));
+
+    /// <summary>The slice of the task that contains <paramref name="at"/>, if any.</summary>
+    private static TimeSlice? SliceAt(DbSession s, long taskId, DateTimeOffset at)
+        => s.QuerySingle(
+            $"""
+            SELECT {SliceColumns} FROM time_entry
+            WHERE task_id = @task AND start_utc <= @at AND (end_utc IS NULL OR end_utc > @at)
+            ORDER BY start_utc DESC LIMIT 1
+            """,
+            Mapping.Slice, ("@task", taskId), ("@at", ToUnix(at)));
+
+    private static TimeSlice SliceOfTask(DbSession s, long sliceId, long taskId)
+    {
+        var slice = s.QuerySingle($"SELECT {SliceColumns} FROM time_entry WHERE id = @id", Mapping.Slice, ("@id", sliceId))
+                    ?? throw new UnruhException("This time slice no longer exists.");
+        return slice.TaskId == taskId
+            ? slice
+            : throw new UnruhException("The time slice belongs to another task.");
+    }
+
+    /// <summary><paramref name="at"/> if it lies inside the slice, else the slice's start (keeps the day and an order).</summary>
+    private static DateTimeOffset Inside(TimeSlice slice, DateTimeOffset at, DateTimeOffset now)
+    {
+        at = Truncate(at);
+        return at >= slice.Start && at < (slice.End ?? now.AddSeconds(1)) ? at : slice.Start;
     }
 
     private static LogEntry GetEntry(DbSession s, long id)

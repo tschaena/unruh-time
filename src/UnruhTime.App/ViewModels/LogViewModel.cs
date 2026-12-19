@@ -20,11 +20,15 @@ public sealed record LogRow(LogEntryInfo Info, string TimeText, string Group)
 }
 
 /// <summary>
-/// The log tab: what was done on a day, grouped by task, with an input line for new entries (for the
-/// running task unless another one is chosen) and the day as Markdown for a daily journal.
+/// The log book part of the day view: the input line for new entries (for the running task in its
+/// slice, or the slice selected in the day view) and the day as Markdown for a daily journal. The
+/// entries themselves are shown in the slice cards of the day view.
 /// </summary>
 public sealed partial class LogViewModel : ObservableObject
 {
+    private const string ShowMarkdownKey = "day.showMarkdown";
+    private SliceInfo? _targetSlice;
+
     private readonly UnruhApp _app;
     private readonly ChangeNotifier _notifier;
     private long? _lastRunningId;
@@ -37,8 +41,72 @@ public sealed partial class LogViewModel : ObservableObject
         Day = LocalToday();
         EntriesView = CollectionViewSource.GetDefaultView(Entries);
         EntriesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LogRow.Group)));
+        ShowMarkdown = app.Settings.GetBool(ShowMarkdownKey, false);
         Reload();
     }
+
+    /// <summary>The Markdown preview beside the day's slices is shown.</summary>
+    [ObservableProperty]
+    public partial bool ShowMarkdown { get; set; }
+
+    partial void OnShowMarkdownChanged(bool value) => _app.Settings.SetBool(ShowMarkdownKey, value);
+
+    /// <summary>Placeholder of the input line: where a new entry goes.</summary>
+    [ObservableProperty]
+    public partial string InputHint { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// The slice selected in the day view: a new entry for its task goes into it. Choosing the slice also
+    /// chooses its task; clearing the selection goes back to the running task.
+    /// </summary>
+    public void SetTargetSlice(SliceInfo? slice)
+    {
+        if (slice?.Slice.Id == _targetSlice?.Slice.Id)
+        {
+            return;
+        }
+
+        _targetSlice = slice;
+        var taskId = slice?.Task.Id ?? _app.Tracking.GetRunning()?.Task.Id;
+        if (taskId is { } id)
+        {
+            if (TaskChoices.FirstOrDefault(c => c.TaskId == id) is not { } choice)
+            {
+                TaskChoices = ViewModels.TaskChoices.Load(_app, include: slice?.Task ?? _app.Tasks.Get(id));
+                choice = TaskChoices.FirstOrDefault(c => c.TaskId == id);
+            }
+
+            SelectedTaskChoice = choice;
+            TaskText = choice?.Display ?? TaskText;
+        }
+
+        UpdateInputHint();
+    }
+
+    partial void OnSelectedTaskChoiceChanged(TaskChoice? value) => UpdateInputHint();
+
+    partial void OnTaskTextChanged(string value) => UpdateInputHint();
+
+    /// <summary>The slice a new entry goes into, if any: the selected one, else the running one of the chosen task.</summary>
+    private (long? SliceId, string Hint) Target()
+    {
+        var taskId = SelectedTaskChoice is { } c && c.Display == TaskText ? c.TaskId : (long?)null;
+        if (_targetSlice is { } t && t.Task.Id == taskId)
+        {
+            var zone = _app.Clock.LocalTimeZone;
+            var end = t.Slice.End is { } e ? TimeZoneInfo.ConvertTime(e, zone).ToString("HH:mm") : "now";
+            return (t.Slice.Id, $"in the slice {TimeZoneInfo.ConvertTime(t.Slice.Start, zone):HH:mm}–{end}");
+        }
+
+        if (IsToday && _app.Tracking.GetRunning() is { } running && running.Task.Id == taskId)
+        {
+            return (running.Slice.Id, "in the running slice");
+        }
+
+        return (null, "no slice");
+    }
+
+    private void UpdateInputHint() => InputHint = $"What did you do?  → {Target().Hint}   (Enter adds, Ctrl+L)";
 
     public ObservableCollection<LogRow> Entries { get; } = [];
 
@@ -117,6 +185,7 @@ public sealed partial class LogViewModel : ObservableObject
         var key = string.Join("|", entries.Select(e => $"{e.Entry.Id}:{e.Entry.TaskId}:{e.Entry.At.ToUnixTimeSeconds()}:{e.Entry.Text}:{JournalMarkdown.Heading(e.Task)}:{e.Phase.Name}"));
         if (key == _loadedKey && Entries.Count == entries.Count)
         {
+            UpdateInputHint();
             return;
         }
 
@@ -138,6 +207,7 @@ public sealed partial class LogViewModel : ObservableObject
         SelectedEntry = Entries.FirstOrDefault(r => r.Id == selectedId);
         HasEntries = Entries.Count > 0;
         Markdown = JournalMarkdown.Format(entries);
+        UpdateInputHint();
     }
 
     private bool CanAdd() => !string.IsNullOrWhiteSpace(NewText);
@@ -149,7 +219,16 @@ public sealed partial class LogViewModel : ObservableObject
         try
         {
             var task = ViewModels.TaskChoices.Resolve(TaskChoices, SelectedTaskChoice, TaskText);
-            _app.Log.Add(task, NewText, IsToday ? null : AtOnShownDay());
+            var (sliceId, _) = Target();
+            if (sliceId is { } id && _targetSlice?.Slice.Id == id)
+            {
+                _app.Log.Add(task, NewText, null, id);
+            }
+            else
+            {
+                _app.Log.Add(task, NewText, IsToday ? null : AtOnShownDay());
+            }
+
             NewText = string.Empty;
             Status = string.Empty;
         }

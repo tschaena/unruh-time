@@ -104,6 +104,11 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
     public RunningSlice? GetLast()
     {
         using var s = db.Session();
+        return GetLast(s);
+    }
+
+    internal static RunningSlice? GetLast(DbSession s)
+    {
         if (s.QuerySingle($"SELECT {SliceColumns} FROM time_entry ORDER BY start_utc DESC LIMIT 1", Mapping.Slice) is not { } slice)
         {
             return null;

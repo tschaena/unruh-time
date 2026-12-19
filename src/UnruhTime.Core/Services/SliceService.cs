@@ -94,6 +94,7 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
         s.Exec(
             "UPDATE time_entry SET start_utc = @start, end_utc = @end, note = @note, task_id = @task WHERE id = @id",
             ("@start", ToUnix(start)), ("@end", end is { } en ? ToUnix(en) : null), ("@note", note), ("@task", taskId), ("@id", sliceId));
+        MoveLogEntries(s, sliceId, taskId);
         s.Commit();
         return slice with { Start = start, End = end, Note = note, TaskId = taskId };
     }
@@ -120,6 +121,7 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
         {
             GetSlice(s, id);
             s.Exec("UPDATE time_entry SET task_id = @task WHERE id = @id", ("@task", taskId), ("@id", id));
+            MoveLogEntries(s, id, taskId);
         }
 
         s.Commit();
@@ -154,10 +156,20 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
         var afterId = s.Insert(
             "INSERT INTO time_entry (task_id, start_utc, end_utc, note) VALUES (@task, @at, @end, @note)",
             ("@task", afterTask), ("@at", ToUnix(at)), ("@end", slice.End is { } e ? ToUnix(e) : null), ("@note", slice.Note));
+        // log entries written after the split time go with the second part
+        s.Exec(
+            "UPDATE log_entry SET slice_id = @after WHERE slice_id = @id AND at_utc >= @at",
+            ("@after", afterId), ("@id", sliceId), ("@at", ToUnix(at)));
+        MoveLogEntries(s, sliceId, beforeTask);
+        MoveLogEntries(s, afterId, afterTask);
         s.Commit();
 
         return (slice with { End = at, TaskId = beforeTask }, new TimeSlice(afterId, afterTask, at, slice.End, slice.Note));
     }
+
+    /// <summary>The log entries written in a slice go with it when it moves to another task.</summary>
+    private static void MoveLogEntries(DbSession s, long sliceId, long taskId)
+        => s.Exec("UPDATE log_entry SET task_id = @task WHERE slice_id = @id", ("@task", taskId), ("@id", sliceId));
 
     private void Validate(DbSession s, DateTimeOffset start, DateTimeOffset? end, long? excludeId)
     {

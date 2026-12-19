@@ -19,8 +19,12 @@ public sealed record TaskItem(
     int SortOrder,
     string? JournalLink = null);
 
-/// <summary>A log book line written for a task, e.g. "Reviewed PR 42". Exported as Markdown bullets for a daily journal.</summary>
-public sealed record LogEntry(long Id, long TaskId, DateTimeOffset At, string Text);
+/// <summary>
+/// A log book line written for a task, e.g. "Reviewed PR 42". Exported as Markdown bullets for a daily journal.
+/// <see cref="SliceId"/> is the time slice of the task in which it was done, if any; <see cref="At"/> gives
+/// the day and the order of the entries.
+/// </summary>
+public sealed record LogEntry(long Id, long TaskId, DateTimeOffset At, string Text, long? SliceId = null);
 
 public sealed record TimeSlice(long Id, long TaskId, DateTimeOffset Start, DateTimeOffset? End, string? Note)
 {

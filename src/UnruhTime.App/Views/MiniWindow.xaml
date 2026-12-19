@@ -28,7 +28,8 @@
                 <MenuItem Header="Open Unruh Time" Command="{Binding OpenMainCommand}" />
                 <MenuItem Header="Switch task…" Command="{Binding SwitchCommand}" InputGestureText="{Binding HotkeyText}" />
                 <MenuItem Header="Day view…" Command="{Binding OpenDayViewCommand}" />
-                <MenuItem Header="Log entry…" Command="{Binding LogEntryCommand}" />
+                <MenuItem Header="Quick log entry" Command="{Binding QuickLogCommand}" />
+                <MenuItem Header="Log entry with task and slice…" Command="{Binding LogEntryCommand}" />
                 <Separator />
                 <MenuItem Header="Larger" Click="Larger_Click" InputGestureText="Ctrl+Wheel up" />
                 <MenuItem Header="Smaller" Click="Smaller_Click" InputGestureText="Ctrl+Wheel down" />
@@ -67,10 +68,36 @@
 
             <TextBlock Grid.Column="2" Text="{Binding Elapsed}" FontSize="15" VerticalAlignment="Center" Margin="8,0" />
 
-            <Button Grid.Column="3" Command="{Binding LogEntryCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0"
-                    ToolTip="Log entry: write down what you did">
+            <Button x:Name="LogButton" Grid.Column="3" Command="{Binding QuickLogCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0"
+                    ToolTip="Log entry: write down what you did (Enter adds, Esc closes)">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Text="&#xE70F;" />
             </Button>
+            <!-- quick log: one text field right below the pen button -->
+            <Popup x:Name="QuickLogPopup" Grid.Column="3" PlacementTarget="{Binding ElementName=LogButton}" Placement="Bottom"
+                   HorizontalOffset="-200" VerticalOffset="4" AllowsTransparency="True" StaysOpen="False"
+                   IsOpen="{Binding IsQuickLogOpen}" Opened="QuickLogPopup_Opened">
+                <Border Padding="4" CornerRadius="6" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                        BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
+                        LayoutTransform="{Binding LayoutTransform, ElementName=Root}">
+                    <Grid Width="300">
+                        <TextBox x:Name="QuickLogBox" Text="{Binding QuickLogText, UpdateSourceTrigger=PropertyChanged}"
+                                 PreviewKeyDown="QuickLogBox_PreviewKeyDown" />
+                        <TextBlock Text="{Binding QuickLogHint}" IsHitTestVisible="False" Opacity="0.5" Margin="12,0,8,0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=QuickLogBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Border>
+            </Popup>
             <Button Grid.Column="4" Command="{Binding StartStopCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0">
                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12">
                     <TextBlock.Style>

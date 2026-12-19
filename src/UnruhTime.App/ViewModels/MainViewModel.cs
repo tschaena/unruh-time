@@ -20,6 +20,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Setting: list closed phases in the phase selector of the Tasks tab.</summary>
     public const string ShowClosedPhasesKey = "ui.showClosedPhases";
 
+    /// <summary>Setting: the time slices panel beside the task list is open.</summary>
+    private const string SlicesPanelOpenKey = "ui.slicesPanelOpen";
+
+    /// <summary>Setting: width of the time slices panel in device-independent pixels.</summary>
+    private const string SlicesPanelWidthKey = "ui.slicesPanelWidth";
+
+    /// <summary>Width of the time slices panel until the user drags the splitter.</summary>
+    public const double DefaultSlicesPanelWidth = 420;
+
     private readonly UnruhApp _app;
     private readonly ChangeNotifier _notifier;
     private readonly DispatcherTimer _timer;
@@ -37,10 +46,12 @@ public sealed partial class MainViewModel : ObservableObject
         TaskSlices = SlicesViewModel.ForTask(app, notifier, null);
         Report = new ReportViewModel(app, notifier);
         Log = new LogViewModel(app, notifier);
+        DayView.AttachLog(Log);
         _notifier.Changed += (_, _) => Reload();
         TasksView = CollectionViewSource.GetDefaultView(Tasks);
         TasksView.Filter = FilterTask;
         ShowClosedPhases = app.Settings.GetBool(ShowClosedPhasesKey, false);
+        IsSlicesPanelOpen = app.Settings.GetBool(SlicesPanelOpenKey, false);
 
         Reload();
 
@@ -60,23 +71,44 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The day tab.</summary>
     public SlicesViewModel DayView { get; }
 
-    /// <summary>The time slices tab (follows the selected task).</summary>
+    /// <summary>The time slices panel beside the task list (follows the selected task).</summary>
     public SlicesViewModel TaskSlices { get; }
+
+    /// <summary>The time slices panel to the right of the task list is shown.</summary>
+    [ObservableProperty]
+    public partial bool IsSlicesPanelOpen { get; set; }
+
+    partial void OnIsSlicesPanelOpenChanged(bool value) => _app.Settings.SetBool(SlicesPanelOpenKey, value);
+
+    /// <summary>The remembered width of the time slices panel.</summary>
+    public double SlicesPanelWidth
+    {
+        get => _app.Settings.GetDouble(SlicesPanelWidthKey) is { } w and > 0 ? w : DefaultSlicesPanelWidth;
+        set => _app.Settings.SetDouble(SlicesPanelWidthKey, value);
+    }
+
+    /// <summary>Opens or closes the time slices panel (Ctrl+T).</summary>
+    [RelayCommand]
+    private void ToggleSlicesPanel()
+    {
+        SelectedTab = 0;
+        IsSlicesPanelOpen = !IsSlicesPanelOpen;
+    }
 
     /// <summary>The report tab.</summary>
     public ReportViewModel Report { get; }
 
-    /// <summary>The log tab.</summary>
+    /// <summary>The log book (input line and Markdown of the day tab).</summary>
     public LogViewModel Log { get; }
 
-    /// <summary>0 = tasks, 1 = day, 2 = time slices, 3 = report, 4 = log.</summary>
+    /// <summary>0 = tasks, 1 = day, 2 = report, 3 = log.</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
 
     partial void OnSelectedTabChanged(int value)
     {
-        Report.IsVisible = value == 3;
-        if (value == 3 && SelectedPhase is not null)
+        Report.IsVisible = value == 2;
+        if (value == 2 && SelectedPhase is not null)
         {
             Report.ShowPhase(SelectedPhase.Id); // the report opens on the phase of the Tasks tab
             Report.Reload();
@@ -649,11 +681,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Opens the time slices tab for a task.</summary>
+    /// <summary>Opens the time slices panel beside the task list for a task.</summary>
     public void ShowSlicesOf(TaskItem task)
     {
         TaskSlices.ShowTask(task);
-        SelectedTab = 2;
+        SelectedTab = 0;
+        IsSlicesPanelOpen = true;
     }
 
     partial void OnSelectedTaskChanged(TaskRow? value)
@@ -664,14 +697,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Opens the log tab with the input line ready for a new entry (Ctrl+L).</summary>
+    /// <summary>Opens the day tab with the log input line ready for a new entry (Ctrl+L).</summary>
     [RelayCommand]
     public void StartLogEntry() => ShowLogFor(null);
 
-    /// <summary>Shows the log tab (today) with the input line focused, for a task or the running one.</summary>
+    /// <summary>Shows the day tab (today) with the log input line focused, for a task or the running one.</summary>
     public void ShowLogFor(TaskItem? task)
     {
-        SelectedTab = 4;
+        SelectedTab = 1;
         Log.StartEntry(task);
     }
 

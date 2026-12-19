@@ -34,12 +34,61 @@ public partial class SlicesView : UserControl
         if (_viewModel is not null)
         {
             _viewModel.SelectionRestore -= Restore;
+            if (_viewModel.Log is { } oldLog)
+            {
+                oldLog.FocusInputRequested -= OnFocusLogInput;
+            }
         }
 
         _viewModel = viewModel;
         if (_viewModel is not null)
         {
             _viewModel.SelectionRestore += Restore;
+            if (_viewModel.Log is { } log)
+            {
+                log.FocusInputRequested += OnFocusLogInput;
+            }
+        }
+    }
+
+    private void OnFocusLogInput(object? sender, EventArgs e)
+        => Dispatcher.BeginInvoke(() =>
+        {
+            LogInputBox.Focus();
+            Keyboard.Focus(LogInputBox);
+            LogInputBox.SelectAll();
+        }, System.Windows.Threading.DispatcherPriority.Input);
+
+    private void LogInputBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_viewModel?.Log is not { } log)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Enter)
+        {
+            if (log.AddCommand.CanExecute(null))
+            {
+                log.AddCommand.Execute(null);
+            }
+
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            LogInputBox.Clear();
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Double-click on a log entry in a card edits the entry, not the slice.</summary>
+    private void LogEntry_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: LogRow row } && _viewModel is not null)
+        {
+            _viewModel.EditLogEntryCommand.Execute(row);
+            e.Handled = true;
         }
     }
 

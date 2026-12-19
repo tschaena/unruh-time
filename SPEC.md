@@ -61,9 +61,13 @@ Status: **draft v1**, for review before implementation.
 - Times are stored in UTC, displayed in local time.
 
 ### Log entry
-- One line of what was done ("Reviewed PR 42"), written for a task at a time.
-  Belongs to one task; fields: `at`, `text` (single line, not empty).
-- Follows its task when tasks are merged; deleted with its task.
+- One line of what was done ("Reviewed PR 42"), written for a task.
+  Belongs to one task and optionally to one of its time slices (the slice it
+  was done in); fields: `slice`, `at` (gives the day and the order; not shown),
+  `text` (single line, not empty).
+- Follows its task when tasks are merged; deleted with its task. Follows its
+  slice when the slice is reassigned or split (entries after the split time go
+  with the second part); keeps living without a slice when the slice is deleted.
 
 ---
 
@@ -77,13 +81,17 @@ Status: **draft v1**, for review before implementation.
   or to reopen it if it is done or archived (its tracked time is kept).
 - Task list: name, planned, actual, difference, progress bar
   (turns a warning colour above 100 %), status.
-- Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`),
-  **Time slices** of the selected task (`Ctrl+3` / `Ctrl+T`) and **Report**
-  (`Ctrl+4` / `Ctrl+R`); no separate windows. Settings: gear button or
+- Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`), **Report**
+  (`Ctrl+3` / `Ctrl+R`); no separate windows. The log book lives in the Day
+  tab (`Ctrl+L` focuses its input line).
+- Right of the task list: the **time slices panel** of the selected task,
+  opened and closed with the "Time slices" button or `Ctrl+T`, width set by
+  dragging the splitter; open state and width are remembered. Settings: gear button or
   `Ctrl+,`.
 - Running task is highlighted; elapsed time updates live.
 - Durations and times are shown with seconds (`h:mm:ss`, `HH:mm:ss`).
-- Start/stop by double-click or button; context menu for task actions (3.5).
+- Start/stop by double-click, `Enter` or the round play / stop button at the
+  start of the row; context menu for task actions (3.5).
 - Filter: show / hide done tasks. Search box.
 
 ### 3.2 Mini window
@@ -135,9 +143,10 @@ Status: **draft v1**, for review before implementation.
 - The same picker is used by the mini window ("switch") and the tray menu.
 
 ### 3.4 Time slices view
-- **Per task** (Time slices tab): all slices of the selected task (newest
-  first by default), as cards with date, start, end, duration and note; the tab follows
-  the selection on the Tasks tab (context menu "Time slices…", `Ctrl+T`).
+- **Per task** (time slices panel beside the task list): all slices of the
+  selected task (newest first by default), as cards with date, start, end,
+  duration and note; the panel follows the selection in the task list
+  (context menu "Show time slices", `Ctrl+T`).
 - **Per day** (Day tab): a timeline bar of the day (one colour per task,
   hour scale, "now" marker; click a block to select its slice) and the
   slices of the day as cards, with gaps (untracked time ≥ 1 min) between
@@ -248,15 +257,22 @@ Status: **draft v1**, for review before implementation.
 - During the day, write short entries of what you did. They go to the running
   task unless another task is chosen; entries for earlier days or other times
   are possible.
-- Ways to write one: input line of the **Log** tab (`Ctrl+L` focuses it,
-  `Enter` adds), "Log entry…" (mini window button and menu, tray menu; asks
-  for the running or last task), task context menu "Add log entry…" (any
-  task, date and time), task picker with a leading `+` (`+ fixed the build`
-  logs for the running task), `unruh log add`.
-- The Log tab shows a day's entries grouped by task (in the order the tasks
-  were first logged), editable and deletable, and the day as Markdown with a
-  "Copy Markdown" button (`Ctrl+Shift+C`; tray: "Copy today's log as
-  Markdown"):
+- A new entry goes into the running slice of its task; the time of day is
+  not shown anywhere, only the slice (or "no slice").
+- Ways to write one: **mini window ✎ button**: a single text field opens
+  right below the button, focused; `Enter` adds the entry to the running
+  task's slice (if nothing runs: to the last task, no slice), `Esc` closes.
+  Log input line of the **Day** tab (`Ctrl+L` focuses it, `Enter` adds; if a
+  slice is selected, its task is chosen and the entry goes into that slice;
+  the placeholder says where it goes). "Log entry…" dialog (tray menu, mini
+  window menu, context menu of a slice or a task): task, day and the slice of
+  that task on that day, or no slice. Task picker with a leading `+`
+  (`+ fixed the build` logs for the running task), `unruh log add`.
+- The Day tab shows each entry as a bullet in the card of its slice (also in
+  the time slices panel of a task); entries without a slice appear in a card
+  per task after the slices. Double-click edits, right-click deletes. The day
+  as Markdown: copy button (`Ctrl+Shift+C`; tray: "Copy today's log as
+  Markdown") and an optional preview panel beside the slices:
 
   ```
   - Settings page
@@ -397,7 +413,7 @@ task        (id, phase_id → phase, name NOCASE, description, planned_minutes N
              status, sort_order, created_utc;  UNIQUE(phase_id, name))
 time_entry  (id, task_id → task, start_utc, end_utc NULL, note)
             times in Unix seconds; partial unique index = max. one running slice
-log_entry   (id, task_id → task, at_utc, text)        -- v2; task.journal_link added in v2
+log_entry   (id, task_id → task, at_utc, text, slice_id → time_entry)  -- v2; slice_id v3; task.journal_link v2
 setting     (key, value)
 ```
 
