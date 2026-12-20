@@ -187,6 +187,31 @@ public class TagTests : IDisposable
     }
 
     [Fact]
+    public void TasksOfListsTasksWithPhaseAndTimeInAndBeyondTheWindow()
+    {
+        var project = _t.App.Phases.Create("Project");
+        var c = _t.App.Tasks.Add(project.Id, "Audit");
+        _t.App.Tags.SetTags(_a.Id, ["tax"]);
+        _t.App.Tags.SetTags(c.Id, ["tax", "client"]);
+        Track(c.Id, _t.At(10, 0).AddDays(-21), _t.At(11, 0).AddDays(-21)); // outside the last 2 weeks
+        Track(_a.Id, _t.At(6, 0), _t.At(8, 0));
+        Track(c.Id, _t.At(12, 0), _t.At(12, 30));
+        Track(_b.Id, _t.At(13, 0), _t.At(14, 0)); // no tag
+        _t.Clock.Now = _t.At(18, 0);
+
+        var rows = _t.App.Tags.TasksOf([_t.App.Tags.Find("tax")!.Id], weeks: 2);
+
+        Assert.Equal(2, rows.Count);
+        var audit = rows.Single(r => r.Task.Id == c.Id);
+        Assert.Equal("Project", audit.Phase.Name);
+        Assert.Equal(["client", "tax"], Names(audit.Tags));
+        Assert.Equal(TimeSpan.FromMinutes(30), audit.InPeriod);
+        Assert.Equal(TimeSpan.FromMinutes(90), audit.Total);
+        Assert.Equal(TimeSpan.FromHours(2), rows.Single(r => r.Task.Id == _a.Id).InPeriod);
+        Assert.Empty(_t.App.Tags.TasksOf([], weeks: 2));
+    }
+
+    [Fact]
     public void TagStatsExportHasOneColumnPerTag()
     {
         _t.App.Tags.SetTags(_a.Id, ["tax"]);

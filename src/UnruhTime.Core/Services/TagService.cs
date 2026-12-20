@@ -28,6 +28,9 @@ public sealed record TagSeries(Tag Tag, IReadOnlyList<TimeSpan> PerWeek)
     public TimeSpan Sum => PerWeek.Aggregate(TimeSpan.Zero, (a, b) => a + b);
 }
 
+/// <summary>A task carrying one of the asked tags, with its phase and time (see <see cref="TagService.TasksOf"/>).</summary>
+public sealed record TagTaskRow(Phase Phase, TaskItem Task, IReadOnlyList<Tag> Tags, TimeSpan InPeriod, TimeSpan Total);
+
 public sealed class TagService(UnruhDatabase db, TimeProvider clock)
 {
     private const string TagColumns = "id, name, archived";
@@ -238,6 +241,61 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
             tags.Select(t => new TagSeries(t, perTag[t.Id])).ToList(),
             total,
             untagged);
+    }
+
+    /// <summary>
+    /// The tasks that carry at least one of the tags, with their phase, all their tags and the time
+    /// tracked on them: within the last <paramref name="weeks"/> weeks (same window as <see cref="Weekly"/>)
+    /// and in total. A running slice counts up to now.
+    /// </summary>
+    public IReadOnlyList<TagTaskRow> TasksOf(IReadOnlyCollection<long> tagIds, int weeks)
+    {
+        if (tagIds.Count == 0)
+        {
+            return [];
+        }
+
+        var zone = clock.LocalTimeZone;
+        var now = clock.Now();
+        var thisWeek = WeekStart(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).Date));
+        var from = LocalMidnightUtc(thisWeek.AddDays(-7 * (Math.Max(weeks, 1) - 1)), zone);
+
+        using var s = db.Session();
+        var idList = string.Join(',', tagIds); // numbers only
+        var taskIds = s.Query($"SELECT DISTINCT task_id FROM task_tag WHERE tag_id IN ({idList})", r => r.GetInt64(0));
+        if (taskIds.Count == 0)
+        {
+            return [];
+        }
+
+        var slices = s.Query(
+                $"SELECT task_id, start_utc, end_utc FROM time_entry WHERE task_id IN ({string.Join(',', taskIds)})",
+                r => (Task: r.GetInt64(0), Start: DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(1)),
+                      End: r.GetInt64OrNull(2) is { } e ? DateTimeOffset.FromUnixTimeSeconds(e) : now))
+            .ToLookup(x => x.Task);
+        var phases = new Dictionary<long, Phase>();
+        var rows = new List<TagTaskRow>();
+        foreach (var id in taskIds)
+        {
+            var task = TaskService.Get(s, id);
+            if (!phases.TryGetValue(task.PhaseId, out var phase))
+            {
+                phases[task.PhaseId] = phase = PhaseService.Get(s, task.PhaseId);
+            }
+
+            var total = TimeSpan.Zero;
+            var inPeriod = TimeSpan.Zero;
+            foreach (var (_, start, end) in slices[id])
+            {
+                total += end > start ? end - start : TimeSpan.Zero;
+                var clipped = start < from ? from : start;
+                inPeriod += end > clipped ? end - clipped : TimeSpan.Zero;
+            }
+
+            rows.Add(new TagTaskRow(phase, task, TagsOf(s, id), inPeriod, total));
+        }
+
+        return rows;
     }
 
     /// <summary>

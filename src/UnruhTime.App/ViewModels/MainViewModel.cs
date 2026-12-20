@@ -106,9 +106,20 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The log book (input line and Markdown of the day tab).</summary>
     public LogViewModel Log { get; }
 
-    /// <summary>0 = tasks, 1 = day, 2 = report, 3 = tags.</summary>
+    /// <summary>0 = tasks, 1 = day, 2 = report (by phase or by tag).</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
+
+    /// <summary>The report tab shows the time per tag with its tasks instead of the report of a phase.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReportByPhase))]
+    public partial bool ReportByTag { get; set; }
+
+    public bool ReportByPhase
+    {
+        get => !ReportByTag;
+        set => ReportByTag = !value;
+    }
 
     partial void OnSelectedTabChanged(int value)
     {
@@ -688,8 +699,19 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedTab = 1;
     }
 
+    /// <summary>Tab 3 (Ctrl+4) is the tag view of the report tab.</summary>
     [RelayCommand]
-    private void SelectTab(string index) => SelectedTab = int.Parse(index);
+    private void SelectTab(string index)
+    {
+        var tab = int.Parse(index);
+        if (tab == 3)
+        {
+            ReportByTag = true;
+            tab = 2;
+        }
+
+        SelectedTab = tab;
+    }
 
     [RelayCommand(CanExecute = nameof(HasTask))]
     private void ShowSlices(TaskRow? row)

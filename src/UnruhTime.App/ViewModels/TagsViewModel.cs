@@ -47,7 +47,10 @@ public sealed partial class TagRow(TagSummary summary) : ObservableObject
            + (s.Tag.Archived ? " · archived" : string.Empty);
 }
 
-/// <summary>The Tags tab: manage tags and see their time per week.</summary>
+/// <summary>A line of the task breakdown: a task of a ticked tag, or the subtotal of its phase.</summary>
+public sealed record TagTaskLine(string Phase, string Task, string Tags, string InPeriod, string Total, bool IsSubtotal);
+
+/// <summary>The "by tag" view of the Report tab: manage tags, see their time per week and which tasks of which phases they cover.</summary>
 public sealed partial class TagsViewModel : ObservableObject
 {
     private const string WeeksKey = "tags.weeks";
@@ -95,6 +98,12 @@ public sealed partial class TagsViewModel : ObservableObject
     public IReadOnlyList<string[]> Table { get; private set; } = [];
 
     public IReadOnlyList<string> TableHeaders { get; private set; } = [];
+
+    /// <summary>Tasks of the ticked tags, grouped by phase with a subtotal per phase.</summary>
+    public IReadOnlyList<TagTaskLine> TaskLines { get; private set; } = [];
+
+    /// <summary>Heading of the "last N weeks" column of <see cref="TaskLines"/>.</summary>
+    public string PeriodHeader => $"Last {Weeks} weeks";
 
     partial void OnWeeksChanged(int value)
     {
@@ -262,6 +271,37 @@ public sealed partial class TagsViewModel : ObservableObject
             .Append(Cell(report.Untagged[i]))
             .Append(Cell(report.Total[i]))
             .ToArray()).ToList();
+
+        var lines = new List<TagTaskLine>();
+        var tasks = _app.Tags.TasksOf(shown.Select(r => r.Id).ToList(), Weeks);
+        foreach (var group in tasks
+                     .GroupBy(t => t.Phase)
+                     .OrderBy(g => g.Key.IsDefault ? 1 : 0)
+                     .ThenBy(g => g.Key.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            foreach (var t in group.OrderByDescending(t => t.Total).ThenBy(t => t.Task.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                lines.Add(new TagTaskLine(
+                    group.Key.Name,
+                    t.Task.Name,
+                    string.Join(' ', t.Tags.Select(g => "#" + g.Name)),
+                    Cell(t.InPeriod),
+                    Cell(t.Total),
+                    IsSubtotal: false));
+            }
+
+            lines.Add(new TagTaskLine(
+                group.Key.Name,
+                $"{group.Count()} task{(group.Count() == 1 ? "" : "s")}",
+                string.Empty,
+                Cell(group.Aggregate(TimeSpan.Zero, (a, t) => a + t.InPeriod)),
+                Cell(group.Aggregate(TimeSpan.Zero, (a, t) => a + t.Total)),
+                IsSubtotal: true));
+        }
+
+        TaskLines = lines;
+        OnPropertyChanged(nameof(TaskLines));
+        OnPropertyChanged(nameof(PeriodHeader));
         ChartChanged?.Invoke(this, EventArgs.Empty);
     }
 

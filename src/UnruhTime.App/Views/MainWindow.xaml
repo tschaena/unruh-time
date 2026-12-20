@@ -31,6 +31,7 @@
     </Window.InputBindings>
 
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <!-- Start / stop button of a task row: just an icon, no frame. Play appears when the row is hovered or
              selected (the click area stays 28 px); a running task shows a green stop icon all the time. -->
         <Style x:Key="StartStopButton" TargetType="Button">
@@ -398,11 +399,24 @@
             <TabItem Header="Day" ToolTip="The day: time slices with what you did in them, log input and Markdown for your journal (Ctrl+D, new log entry Ctrl+L)">
                 <views:SlicesView DataContext="{Binding DayView}" />
             </TabItem>
-            <TabItem Header="Report" ToolTip="Planned vs. actual of a phase (Ctrl+R)">
-                <views:ReportView DataContext="{Binding Report}" />
-            </TabItem>
-            <TabItem Header="Tags" ToolTip="Time per tag over several weeks, rename and merge tags (Ctrl+4)">
-                <views:TagsView DataContext="{Binding Tags}" />
+            <TabItem Header="Report" ToolTip="Planned vs. actual per phase, or time per tag with its tasks and phases (Ctrl+R; Ctrl+4 for tags)">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <TextBlock Text="By" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <RadioButton GroupName="ReportMode" Content="Phase" IsChecked="{Binding ReportByPhase}" MinWidth="0"
+                                     Margin="0,0,12,0" AutomationProperties.Name="Report by phase" />
+                        <RadioButton GroupName="ReportMode" Content="Tag" IsChecked="{Binding ReportByTag}" MinWidth="0"
+                                     AutomationProperties.Name="Report by tag" />
+                    </StackPanel>
+                    <views:ReportView Grid.Row="1" DataContext="{Binding Report}"
+                                      Visibility="{Binding DataContext.ReportByPhase, RelativeSource={RelativeSource AncestorType=TabItem}, Converter={StaticResource BoolToVisibility}}" />
+                    <views:TagsView Grid.Row="1" DataContext="{Binding Tags}"
+                                    Visibility="{Binding DataContext.ReportByTag, RelativeSource={RelativeSource AncestorType=TabItem}, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
             </TabItem>
         </TabControl>
     </Grid>

@@ -78,7 +78,8 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" MaxHeight="170" />
+                <RowDefinition Height="*" MinHeight="120" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <DockPanel LastChildFill="False">
@@ -107,10 +108,47 @@
                       CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="None"
                       RowBackground="Transparent" AlternatingRowBackground="Transparent"
                       AutomationProperties.Name="Hours per tag and week" />
-            <TextBlock Grid.Row="3" Margin="0,8,0,0" Style="{StaticResource Caption}"
-                       Text="A task with several tags counts fully for each of them, so the tags can add up to more than 'All'." />
+            <!-- which tasks of which phases the ticked tags cover -->
+            <DataGrid x:Name="TaskGrid" Grid.Row="3" Margin="0,12,0,0" ItemsSource="{Binding TaskLines}"
+                      AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="None"
+                      RowBackground="Transparent" AlternatingRowBackground="Transparent"
+                      AutomationProperties.Name="Tasks of the ticked tags by phase">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSubtotal}" Value="True">
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Phase" Binding="{Binding Phase}" Width="1*" MinWidth="110" />
+                    <DataGridTextColumn Header="Task" Binding="{Binding Task}" Width="2*" MinWidth="140" />
+                    <DataGridTextColumn Header="Tags" Binding="{Binding Tags}" Width="1*" MinWidth="80" />
+                    <DataGridTextColumn x:Name="PeriodColumn" Header="Last weeks" Binding="{Binding InPeriod}" Width="100">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="Margin" Value="4,0,12,0" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="90">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="Margin" Value="4,0,12,0" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Grid.Row="4" Margin="0,8,0,0" Style="{StaticResource Caption}"
+                       Text="A task with several tags counts fully for each of them, so the tags can add up to more than 'All'. Subtotals count each task once." />
 
-            <TextBlock Grid.RowSpan="3" Text="{Binding Hint}" Style="{StaticResource Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <TextBlock Grid.RowSpan="4" Text="{Binding Hint}" Style="{StaticResource Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
     </Grid>
