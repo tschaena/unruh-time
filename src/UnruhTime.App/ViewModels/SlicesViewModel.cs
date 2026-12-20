@@ -18,6 +18,8 @@ namespace UnruhTime.App.ViewModels;
 public sealed partial class SliceRow : ObservableObject
 {
     private readonly TimeZoneInfo _zone;
+    private DateTimeOffset? _dayFrom;
+    private DateTimeOffset? _dayTo;
 
     private SliceRow(SliceInfo? info, DateTimeOffset start, DateTimeOffset? end, TimeZoneInfo zone, bool showDate,
         IReadOnlyList<LogRow> entries, TaskItem? looseTask = null, Phase? loosePhase = null)
@@ -79,9 +81,20 @@ public sealed partial class SliceRow : ObservableObject
 
     public bool HasDate => DateText.Length > 0;
 
-    public string TimeText => IsLoose
-        ? "no slice"
-        : $"{Local(Start):HH:mm} – {(End is { } e ? Local(e).ToString("HH:mm") : "now")}";
+    /// <summary>The part of a slice that crosses midnight is only a few seconds on this day; with seconds shown that is visible.</summary>
+    public string TimeText
+    {
+        get
+        {
+            if (IsLoose)
+            {
+                return "no slice";
+            }
+
+            var format = _dayFrom is not null ? "HH:mm:ss" : "HH:mm";
+            return $"{Local(Start).ToString(format)} – {(End is { } e ? Local(e).ToString(format) : "now")}";
+        }
+    }
 
     [ObservableProperty]
     public partial string DurationText { get; private set; } = string.Empty;
@@ -100,9 +113,17 @@ public sealed partial class SliceRow : ObservableObject
 
     public Brush Brush { get; }
 
-    public static SliceRow ForSlice(SliceInfo info, DateTimeOffset now, TimeZoneInfo zone, bool showDate, IReadOnlyList<LogRow> entries)
+    /// <param name="day">The day shown (day view): a slice that crosses its boundary shows seconds and only the time inside the day.</param>
+    public static SliceRow ForSlice(SliceInfo info, DateTimeOffset now, TimeZoneInfo zone, bool showDate, IReadOnlyList<LogRow> entries,
+        (DateTimeOffset From, DateTimeOffset To)? day = null)
     {
         var row = new SliceRow(info, info.Slice.Start, info.Slice.End, zone, showDate, entries);
+        if (day is { } d && (info.Slice.Start < d.From || (info.Slice.End ?? now) > d.To))
+        {
+            row._dayFrom = d.From;
+            row._dayTo = d.To;
+        }
+
         row.Refresh(now);
         return row;
     }
@@ -127,6 +148,15 @@ public sealed partial class SliceRow : ObservableObject
         }
 
         Duration = (End ?? now) - Start;
+        if (_dayFrom is { } from && _dayTo is { } to)
+        {
+            // Only the part inside the day, rounded up to whole minutes so a few seconds read 0:01 and not <0:01.
+            var inside = (End ?? now) < to ? (End ?? now) : to;
+            var inDay = inside - (Start > from ? Start : from);
+            DurationText = Core.Duration.FormatHmLabel(TimeSpan.FromMinutes(Math.Ceiling(Math.Max(0, inDay.TotalMinutes))));
+            return;
+        }
+
         DurationText = Core.Duration.FormatHmLabel(Duration);
     }
 
@@ -388,6 +418,7 @@ public sealed partial class SlicesViewModel : ObservableObject
             entries = _app.Log.OnDay(Day);
             var bySlice = EntriesBySlice(entries, slices);
             DateTimeOffset? previousEnd = null;
+            (DateTimeOffset, DateTimeOffset)? dayRange = (from, to);
             foreach (var s in slices)
             {
                 if (previousEnd is { } pe && s.Slice.Start - pe >= MinGap)
@@ -395,7 +426,7 @@ public sealed partial class SlicesViewModel : ObservableObject
                     rows.Add(SliceRow.ForGap(pe, s.Slice.Start, zone));
                 }
 
-                rows.Add(SliceRow.ForSlice(s, now, zone, showDate: false, bySlice.GetValueOrDefault(s.Slice.Id, [])));
+                rows.Add(SliceRow.ForSlice(s, now, zone, showDate: false, bySlice.GetValueOrDefault(s.Slice.Id, []), dayRange));
                 previousEnd = s.Slice.End ?? now;
             }
 
