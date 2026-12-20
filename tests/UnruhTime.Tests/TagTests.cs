@@ -212,6 +212,29 @@ public class TagTests : IDisposable
     }
 
     [Fact]
+    public void RangeClipsSlicesToTheDaysAndKeepsPartialWeeks()
+    {
+        // 2027-01-04 is a Monday; the range starts on Wednesday 30 December.
+        _t.App.Tags.SetTags(_a.Id, ["tax"]);
+        Track(_a.Id, _t.At(8, 0).AddDays(-6), _t.At(9, 0).AddDays(-6)); // Tue 29 Dec, before the range
+        Track(_a.Id, _t.At(8, 0).AddDays(-4), _t.At(10, 0).AddDays(-4)); // Thu 31 Dec
+        Track(_a.Id, _t.At(8, 0).AddDays(1), _t.At(9, 0).AddDays(1));    // Tue 5 Jan, after the range
+        _t.Clock.Now = _t.At(18, 0).AddDays(2);
+        var tax = _t.App.Tags.Find("tax")!.Id;
+        var from = new DateOnly(2026, 12, 30);
+        var to = new DateOnly(2027, 1, 4);
+
+        var report = _t.App.Tags.Weekly([tax], from, to);
+        var rows = _t.App.Tags.TasksOf([tax], from, to);
+
+        Assert.Equal([new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 4)], report.Weeks);
+        Assert.Equal([TimeSpan.FromHours(2), TimeSpan.Zero], report.Series[0].PerWeek);
+        Assert.Equal(TimeSpan.FromHours(2), rows.Single().InPeriod);
+        Assert.Equal(TimeSpan.FromHours(4), rows.Single().Total);
+        Assert.Throws<UnruhException>(() => _t.App.Tags.Weekly([tax], to, from));
+    }
+
+    [Fact]
     public void TagStatsExportHasOneColumnPerTag()
     {
         _t.App.Tags.SetTags(_a.Id, ["tax"]);

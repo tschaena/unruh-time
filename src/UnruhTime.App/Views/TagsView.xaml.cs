@@ -66,7 +66,6 @@ public partial class TagsView : UserControl
         }
 
         TableGrid.ItemsSource = vm.Table;
-        PeriodColumn.Header = vm.PeriodHeader;
     }
 
     private void Show_Click(object sender, RoutedEventArgs e)

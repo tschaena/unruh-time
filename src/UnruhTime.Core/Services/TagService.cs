@@ -179,6 +179,19 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
         return wanted.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>The first day of the week <paramref name="weeks"/> - 1 weeks ago, and the last day of this week.</summary>
+    private (DateOnly From, DateOnly To) LastWeeks(int weeks)
+    {
+        if (weeks < 1)
+        {
+            throw new UnruhException("Show at least one week.");
+        }
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.Now(), clock.LocalTimeZone).Date);
+        var thisWeek = WeekStart(today);
+        return (thisWeek.AddDays(-7 * (weeks - 1)), thisWeek.AddDays(6));
+    }
+
     /// <summary>
     /// Time per week for the given tags over the last <paramref name="weeks"/> local calendar weeks,
     /// the current one included. A running slice counts up to now; a slice crossing a week boundary
@@ -186,16 +199,37 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
     /// </summary>
     public TagWeekly Weekly(IReadOnlyCollection<long> tagIds, int weeks)
     {
-        if (weeks < 1)
+        var (from, to) = LastWeeks(weeks);
+        return Weekly(tagIds, from, to);
+    }
+
+    /// <summary>
+    /// Time per week for the given tags between two local days (both included). The weeks are the calendar weeks
+    /// the range touches; time outside the range is not counted, so the first and last week may be partial.
+    /// </summary>
+    public TagWeekly Weekly(IReadOnlyCollection<long> tagIds, DateOnly fromDay, DateOnly toDay)
+    {
+        if (toDay < fromDay)
         {
-            throw new UnruhException("Show at least one week.");
+            throw new UnruhException("The end of the range is before its start.");
         }
 
         var zone = clock.LocalTimeZone;
         var now = clock.Now();
-        var thisWeek = WeekStart(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).Date));
-        var weekStarts = Enumerable.Range(0, weeks).Select(i => thisWeek.AddDays(-7 * (weeks - 1 - i))).ToList();
-        var from = LocalMidnightUtc(weekStarts[0], zone);
+        var weekStarts = new List<DateOnly>();
+        for (var w = WeekStart(fromDay); w <= toDay; w = w.AddDays(7))
+        {
+            weekStarts.Add(w);
+        }
+
+        if (weekStarts.Count > 520)
+        {
+            throw new UnruhException("The range is too long (at most 10 years).");
+        }
+
+        var weeks = weekStarts.Count;
+        var from = LocalMidnightUtc(fromDay, zone);
+        var to = LocalMidnightUtc(toDay.AddDays(1), zone);
 
         using var s = db.Session();
         var tags = tagIds.Select(id => Get(s, id)).ToList();
@@ -204,10 +238,10 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
                 r => (Task: r.GetInt64(0), Tag: r.GetInt64(1)))
             .ToLookup(x => x.Task, x => x.Tag);
         var slices = s.Query(
-            "SELECT task_id, start_utc, end_utc FROM time_entry WHERE end_utc IS NULL OR end_utc > @from",
+            "SELECT task_id, start_utc, end_utc FROM time_entry WHERE (end_utc IS NULL OR end_utc > @from) AND start_utc < @to",
             r => (Task: r.GetInt64(0), Start: DateTimeOffset.FromUnixTimeSeconds(r.GetInt64(1)),
                   End: r.GetInt64OrNull(2) is { } e ? DateTimeOffset.FromUnixTimeSeconds(e) : now),
-            ("@from", ToUnix(from)));
+            ("@from", ToUnix(from)), ("@to", ToUnix(to)));
 
         var total = new TimeSpan[weeks];
         var untagged = new TimeSpan[weeks];
@@ -215,7 +249,8 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
         foreach (var (task, start, end) in slices)
         {
             var taskTags = tagsOfTask[task].ToList();
-            foreach (var (weekStart, length) in SplitByWeek(start < from ? from : start, end, zone))
+            var clippedEnd = end > to ? to : end;
+            foreach (var (weekStart, length) in SplitByWeek(start < from ? from : start, clippedEnd, zone))
             {
                 var index = weekStarts.IndexOf(weekStart);
                 if (index < 0)
@@ -250,6 +285,13 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
     /// </summary>
     public IReadOnlyList<TagTaskRow> TasksOf(IReadOnlyCollection<long> tagIds, int weeks)
     {
+        var (from, to) = LastWeeks(weeks);
+        return TasksOf(tagIds, from, to);
+    }
+
+    /// <summary><see cref="TasksOf(IReadOnlyCollection{long}, int)"/> for the time between two local days (both included).</summary>
+    public IReadOnlyList<TagTaskRow> TasksOf(IReadOnlyCollection<long> tagIds, DateOnly fromDay, DateOnly toDay)
+    {
         if (tagIds.Count == 0)
         {
             return [];
@@ -257,8 +299,8 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
 
         var zone = clock.LocalTimeZone;
         var now = clock.Now();
-        var thisWeek = WeekStart(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).Date));
-        var from = LocalMidnightUtc(thisWeek.AddDays(-7 * (Math.Max(weeks, 1) - 1)), zone);
+        var from = LocalMidnightUtc(fromDay, zone);
+        var to = LocalMidnightUtc(toDay.AddDays(1), zone);
 
         using var s = db.Session();
         var idList = string.Join(',', tagIds); // numbers only
@@ -289,7 +331,8 @@ public sealed class TagService(UnruhDatabase db, TimeProvider clock)
             {
                 total += end > start ? end - start : TimeSpan.Zero;
                 var clipped = start < from ? from : start;
-                inPeriod += end > clipped ? end - clipped : TimeSpan.Zero;
+                var clippedEnd = end > to ? to : end;
+                inPeriod += clippedEnd > clipped ? clippedEnd - clipped : TimeSpan.Zero;
             }
 
             rows.Add(new TagTaskRow(phase, task, TagsOf(s, id), inPeriod, total));

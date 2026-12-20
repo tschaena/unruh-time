@@ -61,8 +61,14 @@ public sealed class ExportService(ReportService reports, TrackingService trackin
     /// total_hours</c>. A task with several tags counts for each of them; <c>total_hours</c> is the overall time.
     /// </summary>
     public string TagStats(IReadOnlyCollection<long> tagIds, int weeks, ExportFormat format)
+        => TagStats(tags.Weekly(tagIds, weeks), format);
+
+    /// <summary><see cref="TagStats(IReadOnlyCollection{long}, int, ExportFormat)"/> for the time between two local days.</summary>
+    public string TagStats(IReadOnlyCollection<long> tagIds, DateOnly from, DateOnly to, ExportFormat format)
+        => TagStats(tags.Weekly(tagIds, from, to), format);
+
+    private static string TagStats(TagWeekly report, ExportFormat format)
     {
-        var report = tags.Weekly(tagIds, weeks);
         string[] fields = ["week", .. report.Series.Select(s => s.Tag.Name), "no_tag_hours", "total_hours"];
         var rows = report.Weeks.Select((week, i) => new string?[] { week.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }
             .Concat(report.Series.Select(s => Duration.FormatHours(s.PerWeek[i])))

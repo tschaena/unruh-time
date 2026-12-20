@@ -47,13 +47,17 @@ public sealed partial class TagRow(TagSummary summary) : ObservableObject
            + (s.Tag.Archived ? " · archived" : string.Empty);
 }
 
-/// <summary>A line of the task breakdown: a task of a ticked tag, or the subtotal of its phase.</summary>
-public sealed record TagTaskLine(string Phase, string Task, string Tags, string InPeriod, string Total, bool IsSubtotal);
+/// <summary>A task of a ticked tag in the breakdown.</summary>
+public sealed record TagTaskLine(string Task, string Tags, string InPeriod, string Total);
+
+/// <summary>A phase with the ticked tags' tasks in it and the sums of those tasks.</summary>
+public sealed record PhaseBlock(string Phase, string Count, string InPeriod, string Total, IReadOnlyList<TagTaskLine> Lines);
 
 /// <summary>The "by tag" view of the Report tab: manage tags, see their time per week and which tasks of which phases they cover.</summary>
 public sealed partial class TagsViewModel : ObservableObject
 {
-    private const string WeeksKey = "tags.weeks";
+    private const string FromKey = "tags.from";
+    private const string ToKey = "tags.to";
     private const string ShownKey = "tags.shown";
 
     private readonly UnruhApp _app;
@@ -65,20 +69,31 @@ public sealed partial class TagsViewModel : ObservableObject
     {
         _app = app;
         _notifier = notifier;
-        Weeks = app.Settings.GetDouble(WeeksKey) is { } stored && WeekChoices.Contains((int)stored) ? (int)stored : 8;
+        _loading = true;
+        var today = DateTime.Today;
+        From = ParseDay(app.Settings.Get(FromKey)) ?? Monday(today).AddDays(-7 * 7);
+        To = ParseDay(app.Settings.Get(ToKey)) ?? today;
+        if (To < From)
+        {
+            To = From;
+        }
+
+        _loading = false;
         notifier.Changed += (_, _) => Reload();
         Reload();
     }
-
-    public int[] WeekChoices { get; } = [4, 8, 12, 26];
 
     public ObservableCollection<TagRow> Rows { get; } = [];
 
     /// <summary>Raised after the chart data changed.</summary>
     public event EventHandler? ChartChanged;
 
+    /// <summary>First and last day of the range that is shown (both included).</summary>
     [ObservableProperty]
-    public partial int Weeks { get; set; }
+    public partial DateTime From { get; set; }
+
+    [ObservableProperty]
+    public partial DateTime To { get; set; }
 
     [ObservableProperty]
     public partial bool ShowArchived { get; set; }
@@ -99,19 +114,76 @@ public sealed partial class TagsViewModel : ObservableObject
 
     public IReadOnlyList<string> TableHeaders { get; private set; } = [];
 
-    /// <summary>Tasks of the ticked tags, grouped by phase with a subtotal per phase.</summary>
-    public IReadOnlyList<TagTaskLine> TaskLines { get; private set; } = [];
+    /// <summary>Tasks of the ticked tags, one block per phase.</summary>
+    public IReadOnlyList<PhaseBlock> Blocks { get; private set; } = [];
 
-    /// <summary>Heading of the "last N weeks" column of <see cref="TaskLines"/>.</summary>
-    public string PeriodHeader => $"Last {Weeks} weeks";
+    /// <summary>No tag is ticked, so there is nothing to show yet.</summary>
+    public bool NoneShown { get; private set; } = true;
 
-    partial void OnWeeksChanged(int value)
+    private static DateTime Monday(DateTime day) => day.Date.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+
+    private static DateTime? ParseDay(string? text)
+        => DateTime.TryParseExact(text, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var day) ? day : null;
+
+    private static DateOnly Day(DateTime value) => DateOnly.FromDateTime(value);
+
+    partial void OnFromChanged(DateTime value)
     {
-        _app.Settings.SetDouble(WeeksKey, value);
-        if (!_loading)
+        _app.Settings.Set(FromKey, value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        if (_loading)
         {
-            Reload();
+            return;
         }
+
+        if (To < value)
+        {
+            To = value; // reloads through OnToChanged
+            return;
+        }
+
+        Reload();
+    }
+
+    partial void OnToChanged(DateTime value)
+    {
+        _app.Settings.Set(ToKey, value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        if (_loading)
+        {
+            return;
+        }
+
+        if (value < From)
+        {
+            From = value;
+            return;
+        }
+
+        Reload();
+    }
+
+    /// <summary>Sets the range from a shortcut: "4w", "12w", "month", "lastmonth" or "year".</summary>
+    [RelayCommand]
+    private void SetRange(string preset)
+    {
+        var today = DateTime.Today;
+        var (from, to) = preset switch
+        {
+            "4w" => (Monday(today).AddDays(-7 * 3), today),
+            "12w" => (Monday(today).AddDays(-7 * 11), today),
+            "month" => (new DateTime(today.Year, today.Month, 1), today),
+            "lastmonth" => (new DateTime(today.Year, today.Month, 1).AddMonths(-1), new DateTime(today.Year, today.Month, 1).AddDays(-1)),
+            "year" => (new DateTime(today.Year, 1, 1), today),
+            _ => (From, To),
+        };
+
+        _loading = true;
+        From = from;
+        To = to;
+        _loading = false;
+        _app.Settings.Set(FromKey, from.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        _app.Settings.Set(ToKey, to.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        Reload();
     }
 
     partial void OnShowArchivedChanged(bool value) => Reload();
@@ -256,7 +328,7 @@ public sealed partial class TagsViewModel : ObservableObject
     private void RebuildChart()
     {
         var shown = Rows.Where(r => r.IsShown).OrderBy(r => r.Slot).ToList();
-        var report = _app.Tags.Weekly(shown.Select(r => r.Id).ToList(), Weeks);
+        var report = _app.Tags.Weekly(shown.Select(r => r.Id).ToList(), Day(From), Day(To));
         WeekLabels = report.Weeks.Select(w => w.ToString("d MMM")).ToList();
         Series = shown
             .Select(r => new WeekSeries(
@@ -272,40 +344,35 @@ public sealed partial class TagsViewModel : ObservableObject
             .Append(Cell(report.Total[i]))
             .ToArray()).ToList();
 
-        var lines = new List<TagTaskLine>();
-        var tasks = _app.Tags.TasksOf(shown.Select(r => r.Id).ToList(), Weeks);
-        foreach (var group in tasks
+        var blocks = new List<PhaseBlock>();
+        var tasks = _app.Tags.TasksOf(shown.Select(r => r.Id).ToList(), Day(From), Day(To));
+        foreach (var phase in tasks
                      .GroupBy(t => t.Phase)
                      .OrderBy(g => g.Key.IsDefault ? 1 : 0)
                      .ThenBy(g => g.Key.Name, StringComparer.OrdinalIgnoreCase))
         {
-            foreach (var t in group.OrderByDescending(t => t.Total).ThenBy(t => t.Task.Name, StringComparer.OrdinalIgnoreCase))
-            {
-                lines.Add(new TagTaskLine(
-                    group.Key.Name,
-                    t.Task.Name,
-                    string.Join(' ', t.Tags.Select(g => "#" + g.Name)),
-                    Cell(t.InPeriod),
-                    Cell(t.Total),
-                    IsSubtotal: false));
-            }
-
-            lines.Add(new TagTaskLine(
-                group.Key.Name,
-                $"{group.Count()} task{(group.Count() == 1 ? "" : "s")}",
-                string.Empty,
-                Cell(group.Aggregate(TimeSpan.Zero, (a, t) => a + t.InPeriod)),
-                Cell(group.Aggregate(TimeSpan.Zero, (a, t) => a + t.Total)),
-                IsSubtotal: true));
+            var count = phase.Count();
+            blocks.Add(new PhaseBlock(
+                phase.Key.Name,
+                $"{count} task{(count == 1 ? "" : "s")}",
+                Cell(phase.Aggregate(TimeSpan.Zero, (a, t) => a + t.InPeriod)),
+                Cell(phase.Aggregate(TimeSpan.Zero, (a, t) => a + t.Total)),
+                phase.OrderByDescending(t => t.InPeriod)
+                    .ThenByDescending(t => t.Total)
+                    .ThenBy(t => t.Task.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(t => new TagTaskLine(
+                        t.Task.Name, string.Join(' ', t.Tags.Select(g => "#" + g.Name)), Cell(t.InPeriod), Cell(t.Total)))
+                    .ToList()));
         }
 
-        TaskLines = lines;
-        OnPropertyChanged(nameof(TaskLines));
-        OnPropertyChanged(nameof(PeriodHeader));
+        NoneShown = shown.Count == 0;
+        Blocks = blocks;
+        OnPropertyChanged(nameof(Blocks));
+        OnPropertyChanged(nameof(NoneShown));
         ChartChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private static string Cell(TimeSpan value) => value == TimeSpan.Zero ? "–" : Duration.FormatHmDisplay(value);
+    private static string Cell(TimeSpan value) => value == TimeSpan.Zero ? "–" : Duration.FormatHmDisplay(value) + " h";
 
     // ---- managing tags -------------------------------------------------------------------
 
@@ -443,7 +510,7 @@ public sealed partial class TagsViewModel : ObservableObject
         var dialog = new SaveFileDialog
         {
             Title = "Export hours per tag and week",
-            FileName = $"tags-last-{Weeks}-weeks.{format}",
+            FileName = $"tags-{From:yyyy-MM-dd}-to-{To:yyyy-MM-dd}.{format}",
             Filter = fmt == ExportFormat.Json ? "JSON (*.json)|*.json" : "CSV (*.csv)|*.csv",
             AddExtension = true,
         };
@@ -454,7 +521,7 @@ public sealed partial class TagsViewModel : ObservableObject
 
         try
         {
-            var text = _app.Export.TagStats(chosen.Select(r => r.Id).ToList(), Weeks, fmt);
+            var text = _app.Export.TagStats(chosen.Select(r => r.Id).ToList(), Day(From), Day(To), fmt);
             File.WriteAllText(dialog.FileName, text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnruhException)

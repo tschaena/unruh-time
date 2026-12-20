@@ -73,14 +73,11 @@
                        Text="Tick tags to compare them. Right-click a tag to rename, merge, archive or delete it (F2 renames)." />
         </Grid>
 
-        <!-- time per week -->
+        <!-- what the ticked tags cover -->
         <Grid Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" MaxHeight="170" />
-                <RowDefinition Height="*" MinHeight="120" />
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <DockPanel LastChildFill="False">
                 <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,5" Click="Export_Click" AutomationProperties.Name="Export">
@@ -98,57 +95,132 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <TextBlock Text="Hours per week, last" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox ItemsSource="{Binding WeekChoices}" SelectedItem="{Binding Weeks}" MinWidth="72"
-                          AutomationProperties.Name="Number of weeks" />
-                <TextBlock Text="weeks" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock Text="From" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <DatePicker SelectedDate="{Binding From}" MinWidth="140" AutomationProperties.Name="From day" />
+                <TextBlock Text="to" VerticalAlignment="Center" Margin="8,0,8,0" />
+                <DatePicker SelectedDate="{Binding To}" MinWidth="140" AutomationProperties.Name="To day" />
+                <Button Margin="8,0,0,0" Padding="10,5" Click="Export_Click" AutomationProperties.Name="Quick ranges">
+                    <Button.Content>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Quick range" />
+                            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="{StaticResource TinyIconFontSize}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button.Content>
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Last 4 weeks" Command="{Binding SetRangeCommand}" CommandParameter="4w" />
+                            <MenuItem Header="Last 12 weeks" Command="{Binding SetRangeCommand}" CommandParameter="12w" />
+                            <MenuItem Header="This month" Command="{Binding SetRangeCommand}" CommandParameter="month" />
+                            <MenuItem Header="Last month" Command="{Binding SetRangeCommand}" CommandParameter="lastmonth" />
+                            <MenuItem Header="This year" Command="{Binding SetRangeCommand}" CommandParameter="year" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
             </DockPanel>
-            <local:WeekChart x:Name="Chart" Grid.Row="1" Margin="0,12,0,0" HorizontalAlignment="Stretch" />
-            <DataGrid x:Name="TableGrid" Grid.Row="2" Margin="0,12,0,0" AutoGenerateColumns="False" IsReadOnly="True"
-                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="None"
-                      RowBackground="Transparent" AlternatingRowBackground="Transparent"
-                      AutomationProperties.Name="Hours per tag and week" />
-            <!-- which tasks of which phases the ticked tags cover -->
-            <DataGrid x:Name="TaskGrid" Grid.Row="3" Margin="0,12,0,0" ItemsSource="{Binding TaskLines}"
-                      AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                      CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="None"
-                      RowBackground="Transparent" AlternatingRowBackground="Transparent"
-                      AutomationProperties.Name="Tasks of the ticked tags by phase">
-                <DataGrid.RowStyle>
-                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsSubtotal}" Value="True">
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </DataGrid.RowStyle>
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Phase" Binding="{Binding Phase}" Width="1*" MinWidth="110" />
-                    <DataGridTextColumn Header="Task" Binding="{Binding Task}" Width="2*" MinWidth="140" />
-                    <DataGridTextColumn Header="Tags" Binding="{Binding Tags}" Width="1*" MinWidth="80" />
-                    <DataGridTextColumn x:Name="PeriodColumn" Header="Last weeks" Binding="{Binding InPeriod}" Width="100">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Right" />
-                                <Setter Property="Margin" Value="4,0,12,0" />
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-                    <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="90">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Right" />
-                                <Setter Property="Margin" Value="4,0,12,0" />
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-                </DataGrid.Columns>
-            </DataGrid>
-            <TextBlock Grid.Row="4" Margin="0,8,0,0" Style="{StaticResource Caption}"
-                       Text="A task with several tags counts fully for each of them, so the tags can add up to more than 'All'. Subtotals count each task once." />
 
-            <TextBlock Grid.RowSpan="4" Text="{Binding Hint}" Style="{StaticResource Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"
+            <TabControl Grid.Row="1" Margin="0,12,0,0">
+                <!-- tasks, grouped by phase -->
+                <TabItem Header="Tasks by phase">
+                    <Grid Margin="0,8,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                            <StackPanel Grid.IsSharedSizeScope="True">
+                                <!-- column titles -->
+                                <Grid Margin="12,0,12,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="tags" MinWidth="90" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="period" MinWidth="90" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="total" MinWidth="90" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Task" Style="{StaticResource Caption}" />
+                                    <TextBlock Grid.Column="1" Text="Tags" Style="{StaticResource Caption}" Margin="12,0" />
+                                    <TextBlock Grid.Column="2" Text="In range (h:mm)" Style="{StaticResource Caption}" HorizontalAlignment="Right" Margin="12,0,0,0" />
+                                    <TextBlock Grid.Column="3" Text="Total (h:mm)" Style="{StaticResource Caption}" HorizontalAlignment="Right" Margin="12,0,0,0" />
+                                </Grid>
+
+                                <!-- one card per phase -->
+                                <ItemsControl ItemsSource="{Binding Blocks}" AutomationProperties.Name="Tasks of the ticked tags by phase">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="0,0,0,12" CornerRadius="8" BorderThickness="1"
+                                                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                                                <StackPanel>
+                                                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Padding="12,9">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="tags" MinWidth="90" />
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="period" MinWidth="90" />
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="total" MinWidth="90" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Phase}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Count, StringFormat='  ·  {0}'}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Text="{Binding InPeriod}" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="12,0,0,0" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding Total}" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="12,0,0,0" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid Margin="12,6">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="tags" MinWidth="90" />
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="period" MinWidth="90" />
+                                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="total" MinWidth="90" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <TextBlock Text="{Binding Task}" TextTrimming="CharacterEllipsis" Margin="14,0,0,0" ToolTip="{Binding Task}" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Tags}" Style="{StaticResource Caption}" TextWrapping="NoWrap" VerticalAlignment="Center" Margin="12,0" />
+                                                                    <TextBlock Grid.Column="2" Text="{Binding InPeriod}" HorizontalAlignment="Right" Margin="12,0,0,0" />
+                                                                    <TextBlock Grid.Column="3" Text="{Binding Total}" HorizontalAlignment="Right" Margin="12,0,0,0"
+                                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <TextBlock Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource Caption}"
+                                   Text="The phase headers add up their tasks (a task with several ticked tags counts once). &quot;In range&quot; is the time between the two days above, &quot;Total&quot; all time. All times are hours:minutes." />
+                        <TextBlock Text="Tick one or more tags on the left to see their tasks." Style="{StaticResource Caption}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding NoneShown, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+                </TabItem>
+
+                <!-- hours per week -->
+                <TabItem Header="Per week">
+                    <Grid Margin="0,8,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <local:WeekChart x:Name="Chart" HorizontalAlignment="Stretch" />
+                        <DataGrid x:Name="TableGrid" Grid.Row="1" Margin="0,12,0,0" AutoGenerateColumns="False" IsReadOnly="True"
+                                  CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="None"
+                                  RowBackground="Transparent" AlternatingRowBackground="Transparent"
+                                  VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="Hours per tag and week" />
+                        <TextBlock Grid.Row="2" Margin="0,8,0,0" Style="{StaticResource Caption}"
+                                   Text="A task with several tags counts fully for each of them, so the tags can add up to more than 'All'." />
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <TextBlock Grid.Row="1" Text="{Binding Hint}" Style="{StaticResource Caption}" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
         </Grid>
     </Grid>
