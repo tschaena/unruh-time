@@ -63,7 +63,8 @@ public sealed class ImportService(UnruhDatabase db, TimeProvider clock)
             switch (change.Action)
             {
                 case ImportAction.Create:
-                    TaskService.Add(s, phase.Id, change.Task.Name, change.Task.Planned, change.Task.Description, now);
+                    var created = TaskService.Add(s, phase.Id, change.Task.Name, change.Task.Planned, change.Task.Description, now);
+                    TagService.AddTags(s, created.Id, change.Task.Tags ?? []);
                     break;
                 case ImportAction.Update:
                     var existing = change.Existing!;
@@ -72,6 +73,7 @@ public sealed class ImportService(UnruhDatabase db, TimeProvider clock)
                         Planned = change.Task.Planned ?? existing.Planned,
                         Description = change.Task.Description ?? existing.Description,
                     });
+                    TagService.AddTags(s, existing.Id, change.Task.Tags ?? []);
                     break;
             }
         }
@@ -112,7 +114,9 @@ public sealed class ImportService(UnruhDatabase db, TimeProvider clock)
 
             var plannedChanges = t.Planned is not null && t.Planned != existing.Planned;
             var descriptionChanges = t.Description is not null && t.Description != existing.Description;
-            return new ImportChange(plannedChanges || descriptionChanges ? ImportAction.Update : ImportAction.Unchanged, t, existing);
+            var tagsChange = t.Tags is { Count: > 0 } wanted
+                && wanted.Except(TagService.TagsOf(s, existing.Id).Select(g => g.Name), StringComparer.OrdinalIgnoreCase).Any();
+            return new ImportChange(plannedChanges || descriptionChanges || tagsChange ? ImportAction.Update : ImportAction.Unchanged, t, existing);
         }).ToList();
 
         var wantsDefault = options.MakeDefault ?? file.MakeDefault;

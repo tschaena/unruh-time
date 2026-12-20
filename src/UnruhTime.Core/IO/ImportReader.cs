@@ -3,7 +3,11 @@ using System.Text.Json;
 
 namespace UnruhTime.Core.IO;
 
-public sealed record ImportTask(string Name, TimeSpan? Planned, string? Description);
+/// <summary>
+/// A task of an import file. <paramref name="Tags"/> are added to the task's tags (never removed); null or
+/// empty leaves the tags unchanged.
+/// </summary>
+public sealed record ImportTask(string Name, TimeSpan? Planned, string? Description, IReadOnlyList<string>? Tags = null);
 
 /// <summary>
 /// Content of an import file: an optional target phase, the tasks, and whether the phase should become the
@@ -134,6 +138,7 @@ public static class ImportReader
         var plannedCol = Array.FindIndex(header, h => h is "planned" or "planned_hours");
         var descriptionCol = Array.IndexOf(header, "description");
         var phaseCol = Array.IndexOf(header, "phase");
+        var tagsCol = Array.IndexOf(header, "tags");
 
         var tasks = new List<ImportTask>();
         var phases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -162,7 +167,7 @@ public static class ImportReader
                 phases.Add(phase);
             }
 
-            tasks.Add(new ImportTask(name, planned, Cell(descriptionCol)));
+            tasks.Add(new ImportTask(name, planned, Cell(descriptionCol), ParseTags(Cell(tagsCol), $"CSV line {line}")));
         }
 
         if (phases.Count > 1)
@@ -212,7 +217,44 @@ public static class ImportReader
             description = d.GetString();
         }
 
-        return new ImportTask(name, planned, string.IsNullOrWhiteSpace(description) ? null : description.Trim());
+        IReadOnlyList<string>? tags = null;
+        if (TryGet(t, "tags", out var g))
+        {
+            tags = g.ValueKind switch
+            {
+                JsonValueKind.String => ParseTags(g.GetString(), $"JSON task '{name}'"),
+                JsonValueKind.Array => ParseTags(
+                    string.Join(' ', g.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String
+                        ? x.GetString()
+                        : throw new UnruhException($"JSON task '{name}': 'tags' must be strings."))),
+                    $"JSON task '{name}'"),
+                JsonValueKind.Null => null,
+                _ => throw new UnruhException($"JSON task '{name}': 'tags' must be a list of strings."),
+            };
+        }
+
+        return new ImportTask(name, planned, string.IsNullOrWhiteSpace(description) ? null : description.Trim(), tags);
+    }
+
+    /// <summary>Tags separated by spaces or commas, with or without a leading #.</summary>
+    private static IReadOnlyList<string>? ParseTags(string? text, string where)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        try
+        {
+            return text.Split([' ', ',', ';', '\t'], StringSplitOptions.RemoveEmptyEntries)
+                .Select(Services.TagService.NormalizeName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (UnruhException ex)
+        {
+            throw new UnruhException($"{where}: {ex.Message}");
+        }
     }
 
     private static bool ReadBool(JsonElement value, string name) => value.ValueKind switch

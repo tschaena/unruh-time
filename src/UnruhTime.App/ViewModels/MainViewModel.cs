@@ -45,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject
         DayView = SlicesViewModel.ForDay(app, notifier, DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(app.Clock.GetUtcNow(), app.Clock.LocalTimeZone).Date));
         TaskSlices = SlicesViewModel.ForTask(app, notifier, null);
         Report = new ReportViewModel(app, notifier);
+        Tags = new TagsViewModel(app, notifier);
         Log = new LogViewModel(app, notifier);
         DayView.AttachLog(Log);
         _notifier.Changed += (_, _) => Reload();
@@ -98,10 +99,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The report tab.</summary>
     public ReportViewModel Report { get; }
 
+    /// <summary>The tags tab.</summary>
+    public TagsViewModel Tags { get; }
+
     /// <summary>The log book (input line and Markdown of the day tab).</summary>
     public LogViewModel Log { get; }
 
-    /// <summary>0 = tasks, 1 = day, 2 = report, 3 = log.</summary>
+    /// <summary>0 = tasks, 1 = day, 2 = report, 3 = tags.</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
 
@@ -387,7 +391,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var phase = SelectedPhase.Phase;
-        var result = TaskDialog.Show(Owner, $"New task in '{phase.Name}'", task: null);
+        var result = TaskDialog.Show(Owner, $"New task in '{phase.Name}'", task: null, [], _app.Tags.List());
         if (result is null)
         {
             return;
@@ -416,6 +420,13 @@ public sealed partial class MainViewModel : ObservableObject
             if (result.JournalLink is not null && existing is null)
             {
                 task = _app.Tasks.Update(task with { JournalLink = result.JournalLink });
+            }
+
+            if (result.Tags.Count > 0 || existing is null)
+            {
+                // an existing task keeps its tags; the new ones are added
+                var keep = existing is null ? [] : _app.Tags.TagsOf(task.Id).Select(t => t.Name);
+                _app.Tags.SetTags(task.Id, keep.Concat(result.Tags));
             }
 
             if (result.StartNow)
@@ -450,20 +461,24 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var result = TaskDialog.Show(Owner, "Edit task", row.Task);
+        var result = TaskDialog.Show(Owner, "Edit task", row.Task, _app.Tags.TagsOf(row.Task.Id), _app.Tags.List());
         if (result is null)
         {
             return;
         }
 
-        Run(() => _app.Tasks.Update(row.Task with
+        Run(() =>
         {
-            Name = result.Name,
-            Planned = result.Planned,
-            Description = result.Description,
-            State = result.State,
-            JournalLink = result.JournalLink,
-        }));
+            _app.Tasks.Update(row.Task with
+            {
+                Name = result.Name,
+                Planned = result.Planned,
+                Description = result.Description,
+                State = result.State,
+                JournalLink = result.JournalLink,
+            });
+            _app.Tags.SetTags(row.Task.Id, result.Tags);
+        });
     }
 
     [RelayCommand(CanExecute = nameof(HasTask))]

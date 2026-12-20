@@ -21,6 +21,7 @@
         <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="0" />
         <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="1" />
         <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="2" />
+        <KeyBinding Key="D4" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="3" />
         <KeyBinding Key="L" Modifiers="Ctrl" Command="{Binding StartLogEntryCommand}" />
         <KeyBinding Key="C" Modifiers="Ctrl+Shift" Command="{Binding Log.CopyMarkdownCommand}" />
         <KeyBinding Key="R" Modifiers="Ctrl" Command="{Binding SelectTabCommand}" CommandParameter="2" />
@@ -386,6 +387,9 @@
             </TabItem>
             <TabItem Header="Report" ToolTip="Planned vs. actual of a phase (Ctrl+R)">
                 <views:ReportView DataContext="{Binding Report}" />
+            </TabItem>
+            <TabItem Header="Tags" ToolTip="Time per tag over several weeks, rename and merge tags (Ctrl+4)">
+                <views:TagsView DataContext="{Binding Tags}" />
             </TabItem>
         </TabControl>
     </Grid>

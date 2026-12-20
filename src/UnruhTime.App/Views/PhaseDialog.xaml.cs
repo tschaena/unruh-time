@@ -19,9 +19,10 @@ public partial class PhaseDialog : Window
     }
 
     /// <summary>Asks for a new name of a phase; null if cancelled.</summary>
-    public static string? ShowRename(Window? owner, string currentName)
+    public static string? ShowRename(Window? owner, string currentName, string title = "Rename phase", string label = "Name")
     {
-        var dialog = new PhaseDialog { Owner = owner, Title = "Rename phase" };
+        var dialog = new PhaseDialog { Owner = owner, Title = title };
+        dialog.LabelText.Text = label;
         dialog.NameBox.Text = currentName;
         dialog.NameBox.SelectAll();
         dialog.DefaultBox.Visibility = Visibility.Collapsed;

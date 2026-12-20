@@ -23,6 +23,7 @@ public static class Program
             DbOption,
             PhaseCommand(),
             TaskCommand(),
+            TagCommand(),
             ImportCommand(),
             ExportCommand(),
             ReportCommand(),
@@ -151,9 +152,10 @@ public static class Program
             var running = app.Tracking.GetRunning();
             var actuals = app.Reports.ActualsOfPhase(phase.Id);
             var tasks = app.Tasks.List(phase.Id, r.GetValue(allOpt));
+            var tagsByTask = app.Tags.TagsByTask();
             Console.WriteLine($"Phase: {phase.Name}{(phase.IsDefault ? " (default)" : "")}");
             Table.Print(
-                ["", "Task", "Planned", "Actual", "Diff", "Status"],
+                ["", "Task", "Planned", "Actual", "Diff", "Status", "Tags"],
                 tasks.Select(t =>
                 {
                     var actual = actuals.GetValueOrDefault(t.Id);
@@ -165,6 +167,7 @@ public static class Program
                         Duration.FormatHm(actual),
                         t.Planned is { } pl ? Signed(actual - pl) : "",
                         t.State.ToString().ToLowerInvariant(),
+                        tagsByTask.TryGetValue(t.Id, out var tags) ? string.Join(' ', tags.Select(g => "#" + g.Name)) : "",
                     };
                 }),
                 rightAligned: [2, 3, 4]);
@@ -174,15 +177,21 @@ public static class Program
         var plannedOpt = new Option<string?>("--planned", "-p") { Description = "Planned time, e.g. 2h30m, 90m, 1.5." };
         var descriptionOpt = new Option<string?>("--description", "-d") { Description = "Description." };
         var addPhaseOpt = PhaseOption();
+        var addTagsOpt = new Option<string[]>("--tag", "-t") { Description = "Tag the task (repeatable), e.g. -t client-x.", AllowMultipleArgumentsPerToken = true };
         var add = new Command("add", "Add a task (to the default phase unless --phase is given).")
         {
-            nameArg, plannedOpt, descriptionOpt, addPhaseOpt,
+            nameArg, plannedOpt, descriptionOpt, addPhaseOpt, addTagsOpt,
         };
         add.SetAction(Run((app, r) =>
         {
             var phase = app.Phases.Resolve(r.GetValue(addPhaseOpt));
             var planned = r.GetValue(plannedOpt) is { } p ? Duration.Parse(p) : (TimeSpan?)null;
             var task = app.Tasks.Add(phase.Id, r.GetRequiredValue(nameArg), planned, r.GetValue(descriptionOpt));
+            if (r.GetValue(addTagsOpt) is { Length: > 0 } newTags)
+            {
+                app.Tags.SetTags(task.Id, newTags);
+            }
+
             Console.WriteLine($"Added '{task.Name}' to phase '{phase.Name}'{(planned is { } pl ? $" (planned {Duration.FormatHm(pl)})" : "")}.");
         }));
 
@@ -219,11 +228,130 @@ public static class Program
                 : $"'{updated.Name}' appears by its name in the log book.");
         }));
 
+        var tagsTask = new Argument<string>("task") { Description = "Task name (or a unique part of it)." };
+        var tagsList = new Argument<string[]>("tags")
+        {
+            Description = "The tags the task should have, e.g. client-x steuer. Omit to remove all tags.",
+            Arity = ArgumentArity.ZeroOrMore,
+        };
+        var tagsPhase = PhaseOption();
+        var tagsCmd = new Command("tags", "Set the tags of a task (replaces its current tags).") { tagsTask, tagsList, tagsPhase };
+        tagsCmd.SetAction(Run((app, r) =>
+        {
+            var phase = app.Phases.Resolve(r.GetValue(tagsPhase));
+            var task = app.Tasks.Resolve(phase.Id, r.GetRequiredValue(tagsTask));
+            var set = app.Tags.SetTags(task.Id, r.GetValue(tagsList) ?? []);
+            Console.WriteLine(set.Count == 0
+                ? $"'{task.Name}' has no tags."
+                : $"'{task.Name}': {string.Join(' ', set.Select(g => "#" + g.Name))}");
+        }));
+
         cmd.Add(add);
         cmd.Add(done);
         cmd.Add(link);
+        cmd.Add(tagsCmd);
         return cmd;
     }
+
+    // ---- tag -----------------------------------------------------------------------------
+
+    private static Command TagCommand()
+    {
+        var cmd = new Command("tag", "Manage tags and see the time per tag over several weeks.");
+
+        var list = new Command("list", "List all tags with their tasks and tracked time.");
+        list.SetAction(Run((app, _) =>
+            Table.Print(
+                ["Tag", "Tasks", "Tracked", "State"],
+                app.Tags.Summaries().Select(x => new[]
+                {
+                    x.Tag.Name, x.TaskCount.ToString(CultureInfo.InvariantCulture), Duration.FormatHm(x.Tracked),
+                    x.Tag.Archived ? "archived" : "",
+                }),
+                rightAligned: [1, 2])));
+
+        var oldName = new Argument<string>("old") { Description = "Current name." };
+        var newName = new Argument<string>("new") { Description = "New name." };
+        var rename = new Command("rename", "Rename a tag for all its tasks.") { oldName, newName };
+        rename.SetAction(Run((app, r) =>
+        {
+            var tag = app.Tags.Rename(FindTag(app, r.GetRequiredValue(oldName)).Id, r.GetRequiredValue(newName));
+            Console.WriteLine($"Renamed tag to '{tag.Name}'.");
+        }));
+
+        var source = new Argument<string>("source") { Description = "Tag to merge away." };
+        var target = new Argument<string>("target") { Description = "Tag that takes over its tasks." };
+        var merge = new Command("merge", "Merge a tag into another one; the source tag is removed.") { source, target };
+        merge.SetAction(Run((app, r) =>
+        {
+            var into = app.Tags.Merge(FindTag(app, r.GetRequiredValue(source)).Id, FindTag(app, r.GetRequiredValue(target)).Id);
+            Console.WriteLine($"Merged into '{into.Name}'.");
+        }));
+
+        var archiveName = new Argument<string>("name") { Description = "Tag name." };
+        var archive = new Command("archive", "Stop offering a tag; it stays on its tasks and in the statistics.") { archiveName };
+        archive.SetAction(Run((app, r) =>
+            Console.WriteLine($"Archived '{app.Tags.SetArchived(FindTag(app, r.GetRequiredValue(archiveName)).Id, true).Name}'.")));
+
+        var restoreName = new Argument<string>("name") { Description = "Tag name." };
+        var restore = new Command("restore", "Offer an archived tag again.") { restoreName };
+        restore.SetAction(Run((app, r) =>
+            Console.WriteLine($"Restored '{app.Tags.SetArchived(FindTag(app, r.GetRequiredValue(restoreName)).Id, false).Name}'.")));
+
+        var deleteName = new Argument<string>("name") { Description = "Tag name." };
+        var delete = new Command("delete", "Delete a tag; its tasks and their time stay.") { deleteName };
+        delete.SetAction(Run((app, r) =>
+        {
+            var tag = FindTag(app, r.GetRequiredValue(deleteName));
+            app.Tags.Delete(tag.Id);
+            Console.WriteLine($"Deleted tag '{tag.Name}'.");
+        }));
+
+        var statsTags = new Argument<string[]>("tags") { Description = "Tags to show (default: all).", Arity = ArgumentArity.ZeroOrMore };
+        var weeksOpt = new Option<int>("--weeks", "-w") { Description = "Number of weeks, the current one included.", DefaultValueFactory = _ => 8 };
+        var statsFormat = new Option<string>("--format", "-f") { Description = "Output format.", DefaultValueFactory = _ => "table" };
+        statsFormat.AcceptOnlyFromAmong("table", "csv", "json");
+        var statsOut = new Option<FileInfo?>("--output", "-o") { Description = "Write to a file instead of the console." };
+        var stats = new Command("stats", "Time per tag and week. A task with several tags counts for each of them.")
+        {
+            statsTags, weeksOpt, statsFormat, statsOut,
+        };
+        stats.SetAction(Run((app, r) =>
+        {
+            var names = r.GetValue(statsTags) ?? [];
+            var tags = names.Length == 0
+                ? app.Tags.List().ToList()
+                : names.Select(n => FindTag(app, n)).ToList();
+            if (r.GetValue(statsFormat) is "csv" or "json")
+            {
+                var format = r.GetValue(statsFormat) == "json" ? ExportFormat.Json : ExportFormat.Csv;
+                Output(app.Export.TagStats(tags.Select(t => t.Id).ToList(), r.GetValue(weeksOpt), format), r.GetValue(statsOut));
+                return;
+            }
+
+            var report = app.Tags.Weekly(tags.Select(t => t.Id).ToList(), r.GetValue(weeksOpt));
+            Table.Print(
+                new[] { "Week of" }.Concat(report.Series.Select(x => x.Tag.Name)).Append("No tag").Append("Total").ToArray(),
+                report.Weeks.Select((week, i) => new List<string> { week.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }
+                    .Concat(report.Series.Select(x => Duration.FormatHm(x.PerWeek[i])))
+                    .Append(Duration.FormatHm(report.Untagged[i]))
+                    .Append(Duration.FormatHm(report.Total[i]))
+                    .ToArray()),
+                rightAligned: Enumerable.Range(1, report.Series.Count + 2).ToArray());
+        }));
+
+        cmd.Add(list);
+        cmd.Add(rename);
+        cmd.Add(merge);
+        cmd.Add(archive);
+        cmd.Add(restore);
+        cmd.Add(delete);
+        cmd.Add(stats);
+        return cmd;
+    }
+
+    private static Tag FindTag(UnruhApp app, string name)
+        => app.Tags.Find(name) ?? throw new UnruhException($"Tag '{name.TrimStart('#')}' does not exist. See 'unruh tag list'.");
 
     // ---- import / export / report ------------------------------------------------------
 

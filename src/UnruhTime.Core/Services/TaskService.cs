@@ -127,6 +127,9 @@ public sealed class TaskService(UnruhDatabase db, TimeProvider clock)
 
         s.Exec("UPDATE time_entry SET task_id = @target WHERE task_id = @source", ("@target", targetId), ("@source", sourceId));
         s.Exec("UPDATE log_entry SET task_id = @target WHERE task_id = @source", ("@target", targetId), ("@source", sourceId));
+        s.Exec(
+            "INSERT OR IGNORE INTO task_tag (task_id, tag_id) SELECT @target, tag_id FROM task_tag WHERE task_id = @source",
+            ("@target", targetId), ("@source", sourceId));
         s.Exec("UPDATE task SET planned_minutes = @planned WHERE id = @id", ("@planned", ToMinutes(planned)), ("@id", targetId));
         s.Exec("DELETE FROM task WHERE id = @id", ("@id", sourceId));
         s.Commit();

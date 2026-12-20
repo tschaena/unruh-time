@@ -22,6 +22,12 @@
         <TextBlock Text="Optional note name for the log book, e.g. Project Alpha → [[Project Alpha]]; empty = task name"
                    FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
 
+        <TextBlock Text="Tags" Margin="0,12,0,4" />
+        <TextBox x:Name="TagsBox" AutomationProperties.Name="Tags"
+                 ToolTip="Tags separated by spaces, e.g. client-x steuer (a leading # is fine)" />
+        <TextBlock x:Name="KnownTagsText" FontSize="{StaticResource CaptionFontSize}" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+
         <StackPanel x:Name="StatePanel" Margin="0,12,0,0">
             <TextBlock Text="Status" Margin="0,0,0,4" />
             <ComboBox x:Name="StateBox" />

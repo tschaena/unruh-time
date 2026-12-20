@@ -4,17 +4,22 @@ using UnruhTime.Core.Services;
 
 namespace UnruhTime.App.Views;
 
-public sealed record TaskDialogResult(string Name, TimeSpan? Planned, string? Description, TaskState State, bool StartNow, string? JournalLink);
+public sealed record TaskDialogResult(string Name, TimeSpan? Planned, string? Description, TaskState State, bool StartNow, string? JournalLink, IReadOnlyList<string> Tags);
 
 /// <summary>Creates (task = null) or edits a task.</summary>
 public partial class TaskDialog : Window
 {
     private TaskDialogResult? _result;
 
-    private TaskDialog(string title, TaskItem? task)
+    private TaskDialog(string title, TaskItem? task, IReadOnlyList<Tag> current, IReadOnlyList<Tag> known)
     {
         InitializeComponent();
         Title = title;
+        TagsBox.Text = string.Join(' ', current.Select(t => "#" + t.Name));
+        var offered = known.Where(k => !k.Archived).Select(k => "#" + k.Name).ToList();
+        KnownTagsText.Text = offered.Count == 0
+            ? "Optional. Separate tags with spaces; a new tag is created when you use it."
+            : "Existing: " + string.Join(' ', offered);
         StateBox.ItemsSource = Enum.GetValues<TaskState>();
 
         if (task is null)
@@ -40,9 +45,10 @@ public partial class TaskDialog : Window
         };
     }
 
-    public static TaskDialogResult? Show(Window? owner, string title, TaskItem? task)
+    public static TaskDialogResult? Show(
+        Window? owner, string title, TaskItem? task, IReadOnlyList<Tag> current, IReadOnlyList<Tag> known)
     {
-        var dialog = new TaskDialog(title, task) { Owner = owner };
+        var dialog = new TaskDialog(title, task, current, known) { Owner = owner };
         return dialog.ShowDialog() == true ? dialog._result : null;
     }
 
@@ -82,8 +88,23 @@ public partial class TaskDialog : Window
             return;
         }
 
+        List<string> tags;
+        try
+        {
+            tags = TagsBox.Text.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries)
+                .Select(TagService.NormalizeName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (UnruhException ex)
+        {
+            ShowError(ex.Message);
+            TagsBox.Focus();
+            return;
+        }
+
         var description = string.IsNullOrWhiteSpace(DescriptionBox.Text) ? null : DescriptionBox.Text.Trim();
-        _result = new TaskDialogResult(name, planned, description, (TaskState)StateBox.SelectedItem, StartNowBox.IsChecked == true, link);
+        _result = new TaskDialogResult(name, planned, description, (TaskState)StateBox.SelectedItem, StartNowBox.IsChecked == true, link, tags);
         DialogResult = true;
     }
 

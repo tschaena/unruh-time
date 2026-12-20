@@ -15,11 +15,12 @@ public sealed class UnruhApp
         Tracking = new TrackingService(Database, Clock);
         Reports = new ReportService(Database, Clock);
         Import = new ImportService(Database, Clock);
-        Export = new ExportService(Reports, Tracking, Tasks, Clock);
         Settings = new SettingsService(Database);
         Slices = new SliceService(Database, Clock);
         Absence = new AbsenceService(Database, Clock, Settings);
         Log = new LogService(Database, Clock);
+        Tags = new TagService(Database, Clock);
+        Export = new ExportService(Reports, Tracking, Tasks, Tags, Clock);
     }
 
     public TimeProvider Clock { get; }
@@ -34,4 +35,5 @@ public sealed class UnruhApp
     public SliceService Slices { get; }
     public AbsenceService Absence { get; }
     public LogService Log { get; }
+    public TagService Tags { get; }
 }

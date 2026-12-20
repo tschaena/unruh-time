@@ -188,5 +188,32 @@ public class ImportExportTests : IDisposable
         Assert.Empty(_t.App.Tasks.List(_t.App.Phases.Resolve("Week 52").Id));
     }
 
+    [Fact]
+    public void TagsAreImportedAddedAndExported()
+    {
+        _t.App.Import.Run(ImportReader.ParseCsv("name;tags\nTax;#steuer client-x\nPlain;\n"));
+        var phase = _t.App.Phases.GetDefault();
+        var tax = _t.App.Tasks.FindExact(phase.Id, "Tax")!;
+        Assert.Equal(["client-x", "steuer"], _t.App.Tags.TagsOf(tax.Id).Select(g => g.Name));
+        Assert.Empty(_t.App.Tags.TagsOf(_t.App.Tasks.FindExact(phase.Id, "Plain")!.Id));
+
+        // a second import adds tags and keeps the existing ones
+        var again = ImportReader.ParseJson("""{ "tasks": [ { "name": "Tax", "tags": ["extra", "STEUER"] } ] }""");
+        Assert.Equal(1, _t.App.Import.Preview(again).Count(ImportAction.Update));
+        _t.App.Import.Run(again);
+        Assert.Equal(["client-x", "extra", "steuer"], _t.App.Tags.TagsOf(tax.Id).Select(g => g.Name));
+        Assert.Equal(1, _t.App.Import.Preview(again).Count(ImportAction.Unchanged));
+
+        var csv = _t.App.Export.Tasks(phase.Id, ExportFormat.Csv);
+        Assert.Contains("client-x extra steuer", csv);
+        var json = _t.App.Export.Tasks(phase.Id, ExportFormat.Json);
+        Assert.Contains("\"client-x\"", json);
+        Assert.Equal(2, _t.App.Import.Preview(ImportReader.ParseCsv(csv)).Count(ImportAction.Unchanged));
+    }
+
+    [Fact]
+    public void InvalidTagsAreRejected()
+        => Assert.Throws<UnruhException>(() => ImportReader.ParseJson("""[ { "name": "A", "tags": [1] } ]"""));
+
     public void Dispose() => _t.Dispose();
 }

@@ -76,6 +76,22 @@ internal static class Migrations
             ORDER BY e.start_utc DESC LIMIT 1);
         CREATE INDEX ix_log_slice ON log_entry(slice_id);
         """,
+
+        // v4: tags. Optional, many per task; renaming or merging a tag changes it for all its tasks.
+        """
+        CREATE TABLE tag (
+            id       INTEGER PRIMARY KEY,
+            name     TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+            archived INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE task_tag (
+            task_id INTEGER NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+            tag_id  INTEGER NOT NULL REFERENCES tag(id)  ON DELETE CASCADE,
+            PRIMARY KEY (task_id, tag_id)
+        );
+        CREATE INDEX ix_task_tag_tag ON task_tag(tag_id);
+        """,
     ];
 
     public static int LatestVersion => Steps.Length;

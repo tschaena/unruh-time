@@ -49,6 +49,26 @@ Status: **draft v1**, for review before implementation.
   typing the name of a done/archived task (picker, `start --create`, "New task")
   reopens it instead of creating a second one. Other phases may reuse a name.
 - Actual time = sum of its time slices.
+- Optionally has **tags** (see below).
+
+### Tag
+- An optional, free label on tasks, across phases: `#client-x`, `#steuer`. A task
+  has any number of tags; most tasks have none. A tag is one word (no spaces or
+  commas), unique case-insensitively, created the first time it is used.
+- Tags are entities, not text: **renaming** a tag changes it for all its tasks,
+  **merging** moves the tasks of one tag to another (duplicates collapse),
+  **archiving** stops offering it but keeps it on its tasks and in statistics,
+  **deleting** takes it off its tasks (tasks and time stay). Merging two tasks
+  unites their tags.
+- Statistics: time per tag and local calendar week (Monday to Sunday), the last N
+  weeks, empty weeks as 0, a slice crossing a week boundary split there, a running
+  slice counted up to now. A task with several tags counts fully for each tag, so
+  tags can add up to more than the total; the total ("All") and the time on tasks
+  without a tag ("No tag") are shown separately.
+- GUI: *Tags* tab (`Ctrl+4`): tag list (tick to chart, `F2` rename/merge, context
+  menu archive/delete), grouped bars of hours per week, and a table of the same
+  figures. Tags are set in the task dialog. CLI: `unruh tag list|rename|merge|archive|restore|delete|stats`,
+  `unruh task tags <task> <tags…>`, `unruh task add -t <tag>`.
 
 ### Time slice
 - A block of tracked time (as in Grindstone): one start/stop of a task.
@@ -390,12 +410,16 @@ API auth,6h,OAuth login
 Settings page,2.5,
 ```
 
+An optional `tags` column (CSV: separated by spaces, e.g. `#steuer client-x`) or
+`"tags": ["steuer", "client-x"]` (JSON) **adds** tags to the task; existing tags
+are never removed by an import.
+
 `planned` accepts `6h`, `2h30m`, `90m`, `1:30` or a plain decimal number
 (= hours).
 
 ### 4.2 Export formats
 - `export` (tasks): `phase, name, description, planned_hours, actual_hours,
-  difference_hours, status`.
+  difference_hours, status, tags` (CSV: tags separated by spaces; JSON: an array).
 - `export --slices` (alias `--entries`): one row per time slice: `phase, task, start, end,
   duration_hours, note` (ISO 8601 local time with offset).
 - JSON uses the same field names.
