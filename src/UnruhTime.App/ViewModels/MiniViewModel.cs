@@ -61,6 +61,10 @@ public sealed partial class MiniViewModel : ObservableObject
     [ObservableProperty]
     public partial string Detail { get; private set; } = string.Empty;
 
+    /// <summary>Today's total for the running task, shown below the elapsed time.</summary>
+    [ObservableProperty]
+    public partial string Today { get; private set; } = string.Empty;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartStopCommand))]
     public partial bool CanResume { get; private set; }
@@ -103,6 +107,7 @@ public sealed partial class MiniViewModel : ObservableObject
         {
             TaskName = "Not tracking";
             Elapsed = string.Empty;
+            Today = string.Empty;
             Detail = _last is null ? $"{HotkeyText} to start a task" : $"last: {_last.Task.Name}";
         }
         else
@@ -111,8 +116,8 @@ public sealed partial class MiniViewModel : ObservableObject
             TaskName = _running.Task.Name;
             Elapsed = Duration.FormatHms(now - _running.Slice.Start);
             var today = _todayAtLoad + (now - _loadedAt);
-            var planned = _running.Task.Planned is { } p ? $" · planned {Duration.FormatHm(p)}" : string.Empty;
-            Detail = $"today {Duration.FormatHmDisplay(today)}{planned}";
+            Today = $"today {Duration.FormatHmDisplay(today)}";
+            Detail = _running.Task.Planned is { } p ? $"planned {Duration.FormatHm(p)}" : string.Empty;
         }
 
         OnPropertyChanged(nameof(Tooltip));

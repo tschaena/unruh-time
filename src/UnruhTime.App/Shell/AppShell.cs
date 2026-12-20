@@ -74,7 +74,7 @@ public sealed class AppShell : IDisposable
         _screenCheck.Tick += (_, _) =>
         {
             _screenCheck.Stop();
-            ScreenFit.MoveIntoWorkArea(_mini);
+            _mini.FitToScreen();
         };
         SystemEvents.DisplaySettingsChanged += OnScreensChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -400,7 +400,7 @@ public sealed class AppShell : IDisposable
         {
             PlaceMini();
             _mini.Show();
-            ScreenFit.MoveIntoWorkArea(_mini);
+            _mini.FitToScreen();
         }
     }
 

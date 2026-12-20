@@ -19,6 +19,14 @@ public partial class MiniWindow : Window
     public const double MaxScale = 2.5;
     private const double ScaleStep = 0.1;
 
+    /// <summary>Transparent margin around the visible card (must match the Border margin in the XAML).</summary>
+    private const double EdgeMargin = 8;
+
+    /// <summary>The card sticks to the top screen edge when released within this distance (at 100 % zoom).</summary>
+    private const double SnapDistance = 24;
+
+    private const double IdleOpacity = 0.8;
+
     private double _baseWidth = DefaultWidth;
     private double _scale = 1;
     private (bool Right, bool Bottom, double X, double Y)? _anchor;
@@ -32,6 +40,33 @@ public partial class MiniWindow : Window
         // the mini window never takes the focus by itself; typing into the quick log field needs it
         viewModel.QuickLogOpened += (_, _) => Activate();
         Deactivated += (_, _) => viewModel.IsQuickLogOpen = false;
+
+        // slightly see-through while idle, fully opaque under the mouse or while it has the focus
+        Opacity = IdleOpacity;
+        MouseEnter += (_, _) => UpdateOpacity();
+        MouseLeave += (_, _) => UpdateOpacity();
+        Activated += (_, _) => UpdateOpacity();
+        Deactivated += (_, _) => UpdateOpacity();
+    }
+
+    private void UpdateOpacity() => Opacity = IsMouseOver || IsActive ? 1 : IdleOpacity;
+
+    /// <summary>Keeps the window on the screen; its transparent top margin may reach over the top edge.</summary>
+    public void FitToScreen()
+    {
+        var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY;
+        ScreenFit.MoveIntoWorkArea(this, (int)Math.Round(EdgeMargin * _scale * dpi));
+    }
+
+    /// <summary>Magnet: if the card is close to the top edge of the working area, it moves flush against it.</summary>
+    private void SnapToTopEdge()
+    {
+        var margin = EdgeMargin * _scale;
+        var work = CurrentWorkArea();
+        if (Math.Abs(Top + margin - work.Top) <= SnapDistance * _scale)
+        {
+            Top = work.Top - margin;
+        }
     }
 
     /// <summary>
@@ -110,7 +145,8 @@ public partial class MiniWindow : Window
         }
 
         DragMove();
-        ScreenFit.MoveIntoWorkArea(this);
+        SnapToTopEdge();
+        FitToScreen();
         Moved?.Invoke(this, EventArgs.Empty);
     }
 
@@ -146,7 +182,8 @@ public partial class MiniWindow : Window
         UpdateLayout();
         KeepAnchor();
         _anchor = null;
-        ScreenFit.MoveIntoWorkArea(this);
+        SnapToTopEdge();
+        FitToScreen();
         Resized?.Invoke(this, EventArgs.Empty);
     }
 
@@ -199,7 +236,7 @@ public partial class MiniWindow : Window
 
     private void Grip_DragCompleted(object sender, DragCompletedEventArgs e)
     {
-        ScreenFit.MoveIntoWorkArea(this);
+        FitToScreen();
         Resized?.Invoke(this, EventArgs.Empty);
     }
 

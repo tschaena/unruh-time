@@ -16,8 +16,12 @@ internal static partial class ScreenFit
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
 
-    /// <summary>Moves the window into the working area if it is not fully inside it. Returns true if it moved.</summary>
-    public static bool MoveIntoWorkArea(Window window)
+    /// <summary>
+    /// Moves the window into the working area if it is not fully inside it. Returns true if it moved.
+    /// <paramref name="topAllowance"/> (physical pixels) lets the window reach that far above the working area,
+    /// for windows with a transparent margin that should sit flush against the top edge.
+    /// </summary>
+    public static bool MoveIntoWorkArea(Window window, int topAllowance = 0)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
         if (hwnd == IntPtr.Zero || !window.IsVisible || !GetWindowRect(hwnd, out var rect))
@@ -36,7 +40,7 @@ internal static partial class ScreenFit
         var width = rect.Right - rect.Left;
         var height = rect.Bottom - rect.Top;
         var x = Fit(rect.Left, width, work.Left, work.Right);
-        var y = Fit(rect.Top, height, work.Top, work.Bottom);
+        var y = Fit(rect.Top, height, work.Top - topAllowance, work.Bottom);
         if (x == rect.Left && y == rect.Top)
         {
             return false;

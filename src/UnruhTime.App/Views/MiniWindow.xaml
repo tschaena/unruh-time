@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:UnruhTime.App.ViewModels"
+        xmlns:local="clr-namespace:UnruhTime.App.Views"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance vm:MiniViewModel}"
         Title="Unruh Time — mini"
@@ -19,7 +20,7 @@
     <Border Margin="8" CornerRadius="8" Padding="12,8,8,8"
             Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
             BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1"
-            ToolTip="Drag to move · drag an edge to resize · Ctrl+wheel to zoom · double-click to open Unruh Time">
+            ToolTip="Drag to move · drag near the top screen edge to dock · drag a side edge to resize · Ctrl+wheel to zoom · double-click to open Unruh Time">
         <Border.Effect>
             <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.25" />
         </Border.Effect>
@@ -62,11 +63,25 @@
             </Ellipse>
 
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock Text="{Binding TaskName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Detail}" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                <local:MarqueeText Text="{Binding TaskName}" TextElement.FontSize="{StaticResource BodyLargeFontSize}" TextElement.FontWeight="SemiBold"
+                                   AutomationProperties.Name="{Binding TaskName}" />
+                <TextBlock Text="{Binding Detail}" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Detail}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </StackPanel>
 
-            <TextBlock Grid.Column="2" Text="{Binding Elapsed}" FontSize="{StaticResource BodyFontSize}" VerticalAlignment="Center" Margin="8,0" />
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0">
+                <TextBlock Text="{Binding Elapsed}" FontSize="{StaticResource BodyFontSize}" HorizontalAlignment="Right" />
+                <TextBlock Text="{Binding Today}" FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+            </StackPanel>
 
             <Button x:Name="LogButton" Grid.Column="3" AutomationProperties.Name="Log entry" Command="{Binding QuickLogCommand}" Width="32" Height="30" Padding="0" Margin="0,0,4,0"
                     ToolTip="Log entry: write down what you did (Enter adds, Esc closes)">
