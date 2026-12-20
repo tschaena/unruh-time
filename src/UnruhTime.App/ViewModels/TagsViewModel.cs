@@ -311,6 +311,45 @@ public sealed partial class TagsViewModel : ObservableObject
         });
     }
 
+    /// <summary>Merges the tag into another existing tag chosen in a dialog.</summary>
+    [RelayCommand]
+    private void MergeInto(TagRow? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        var others = _app.Tags.List().Where(t => t.Id != row.Id).ToList();
+        if (others.Count == 0)
+        {
+            MessageBox.Show(Owner!, "There is no other tag to merge into.", "Merge tags", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var target = TagChooserDialog.Choose(
+            Owner,
+            $"Merge '#{row.Name}' into (its tasks get that tag instead, '#{row.Name}' is removed):",
+            others);
+        if (target is null)
+        {
+            return;
+        }
+
+        Run(() =>
+        {
+            var wasShown = row.IsShown;
+            var slot = row.Slot;
+            _app.Tags.Merge(row.Id, target.Id);
+            if (wasShown && Rows.FirstOrDefault(r => r.Id == target.Id) is { IsShown: false } shownTarget)
+            {
+                shownTarget.Slot = slot;
+            }
+
+            SaveSelection();
+        });
+    }
+
     [RelayCommand]
     private void ToggleArchived(TagRow? row)
     {

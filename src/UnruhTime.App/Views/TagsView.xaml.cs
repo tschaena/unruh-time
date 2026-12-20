@@ -79,6 +79,8 @@ public partial class TagsView : UserControl
 
     private void Rename_Click(object sender, RoutedEventArgs e) => Run(sender, Vm?.RenameCommand);
 
+    private void Merge_Click(object sender, RoutedEventArgs e) => Run(sender, Vm?.MergeIntoCommand);
+
     private void Archive_Click(object sender, RoutedEventArgs e) => Run(sender, Vm?.ToggleArchivedCommand);
 
     private void Delete_Click(object sender, RoutedEventArgs e) => Run(sender, Vm?.DeleteCommand);

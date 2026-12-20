@@ -230,6 +230,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var report = _app.Reports.ForPhase(SelectedPhase.Id);
+        var tagsByTask = _app.Tags.TagsByTask();
         var selectedId = SelectedTask?.Id;
 
         // Merge into the existing rows so selection and scroll position survive a reload.
@@ -247,9 +248,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var row = report.Rows[i];
             var running = _running?.Task.Id == row.Task.Id;
+            var tagsText = tagsByTask.TryGetValue(row.Task.Id, out var rowTags) ? string.Join(' ', rowTags.Select(g => "#" + g.Name)) : string.Empty;
             if (byId.TryGetValue(row.Task.Id, out var existing))
             {
-                existing.Update(row.Task, row.Actual, running);
+                existing.Update(row.Task, row.Actual, running, tagsText);
                 var index = Tasks.IndexOf(existing);
                 if (index != i)
                 {
@@ -258,7 +260,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
             else
             {
-                Tasks.Insert(i, new TaskRow(row.Task, row.Actual, running));
+                Tasks.Insert(i, new TaskRow(row.Task, row.Actual, running, tagsText));
             }
 
             if (running)
@@ -332,7 +334,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         return string.IsNullOrWhiteSpace(SearchText)
                || row.Name.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase)
-               || row.Description?.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) == true;
+               || row.Description?.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase) == true
+               || row.TagsText.Contains(SearchText.Trim().TrimStart('#'), StringComparison.OrdinalIgnoreCase);
     }
 
     partial void OnSelectedPhaseChanged(PhaseItem? value)

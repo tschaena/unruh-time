@@ -45,7 +45,8 @@
                         <Grid Margin="0,2" Background="Transparent">
                             <Grid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Rename or merge…" InputGestureText="F2" Click="Rename_Click" />
+                                    <MenuItem Header="Rename…" InputGestureText="F2" Click="Rename_Click" />
+                                    <MenuItem Header="Merge into…" Click="Merge_Click" />
                                     <MenuItem Header="Archive / restore" Click="Archive_Click" />
                                     <Separator />
                                     <MenuItem Header="Delete…" InputGestureText="Del" Click="Delete_Click" />
@@ -69,7 +70,7 @@
                 </ListBox.ItemTemplate>
             </ListBox>
             <TextBlock Grid.Row="2" Margin="0,8,0,0" Style="{StaticResource Caption}"
-                       Text="Tick tags to compare them. Right-click a tag, or press F2, to rename or merge it." />
+                       Text="Tick tags to compare them. Right-click a tag to rename, merge, archive or delete it (F2 renames)." />
         </Grid>
 
         <!-- time per week -->

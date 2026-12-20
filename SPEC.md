@@ -66,8 +66,8 @@ Status: **draft v1**, for review before implementation.
   tags can add up to more than the total; the total ("All") and the time on tasks
   without a tag ("No tag") are shown separately.
 - GUI: *Tags* tab (`Ctrl+4`): tag list (tick to chart, `F2` rename/merge, context
-  menu archive/delete), grouped bars of hours per week, and a table of the same
-  figures. Tags are set in the task dialog. CLI: `unruh tag list|rename|merge|archive|restore|delete|stats`,
+  menu rename/merge into…/archive/delete), grouped bars of hours per week, and a table of the same
+  figures. Tags are set in the task dialog, shown in the task list (and found by its search). CLI: `unruh tag list|rename|merge|archive|restore|delete|stats`,
   `unruh task tags <task> <tags…>`, `unruh task add -t <tag>`.
 
 ### Time slice

@@ -8,10 +8,10 @@ public sealed partial class TaskRow : ObservableObject
 {
     private TimeSpan _actual;
 
-    public TaskRow(TaskItem task, TimeSpan actual, bool isRunning)
+    public TaskRow(TaskItem task, TimeSpan actual, bool isRunning, string tagsText = "")
     {
         Task = task;
-        Update(task, actual, isRunning);
+        Update(task, actual, isRunning, tagsText);
     }
 
     public long Id => Task.Id;
@@ -56,8 +56,12 @@ public sealed partial class TaskRow : ObservableObject
 
     public TimeSpan Actual => _actual;
 
-    public void Update(TaskItem task, TimeSpan actual, bool isRunning)
+    /// <summary>"#client-x #steuer", empty if the task has no tags.</summary>
+    public string TagsText { get; private set; } = string.Empty;
+
+    public void Update(TaskItem task, TimeSpan actual, bool isRunning, string tagsText = "")
     {
+        TagsText = tagsText;
         Task = task;
         IsRunning = isRunning;
         _actual = actual;

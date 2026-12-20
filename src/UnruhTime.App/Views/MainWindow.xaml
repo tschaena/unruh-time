@@ -311,6 +311,19 @@
                                                 </Border.Style>
                                                 <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource CaptionFontSize}" FontWeight="Normal" />
                                             </Border>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding TagsText}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                       FontSize="{StaticResource CaptionFontSize}" FontWeight="Normal" TextTrimming="CharacterEllipsis" MaxWidth="220"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" ToolTip="{Binding TagsText}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding TagsText}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                         </DockPanel>
                                     </DataTemplate>
