@@ -109,8 +109,8 @@ Status: **draft v1**, for review before implementation.
   (such tasks are faded). **Time**: "actual / planned" (just actual without a
   plan), the overrun in red ("+0:12") and a thin progress bar below (red above
   100 %); the tooltip gives actual, planned and difference.
-- Tabs: **Tasks** (`Ctrl+1`), **Day** (`Ctrl+2` / `Ctrl+D`), **Report**
-  (`Ctrl+3` / `Ctrl+R`); no separate windows. The log book lives in the Day
+- Tabs: **Tasks** (`Ctrl+1`), **Journal** (`Ctrl+2` / `Ctrl+D`), **Report**
+  (`Ctrl+3` / `Ctrl+R`); no separate windows. The log book lives in the Journal
   tab (`Ctrl+L` focuses its input line).
 - Right of the task list: the **time slices panel** of the selected task,
   opened and closed with the clock button in the toolbar or `Ctrl+T`, width set by
@@ -184,14 +184,14 @@ Status: **draft v1**, for review before implementation.
   selected task (newest first by default), as cards with date, start, end,
   duration and note; the panel follows the selection in the task list
   (context menu "Show time slices", `Ctrl+T`).
-- **Per day** (Day tab): a timeline bar of the day (one colour per task,
+- **Per day** (Journal tab): a timeline bar of the day (one colour per task,
   hour scale, "now" marker; click a block to select its slice) and the
   slices of the day as cards, with gaps (untracked time ≥ 1 min) between
   them and the day's tracked / untracked totals. Opened with `Ctrl+D`, from
   the tray menu or the mini window's context menu; `Alt+←/→` changes the
   day.
 - In both views a sort button switches between oldest and newest first
-  (remembered per tab; the Day tab starts oldest first); gaps stay between
+  (remembered per tab; the Journal tab starts oldest first); gaps stay between
   their slices.
 - In both views: add, edit (task / date / start / end / note), delete, split
   reassign and merge slices (3.5); multi-select for reassigning, merging or
@@ -304,13 +304,13 @@ Status: **draft v1**, for review before implementation.
 - Ways to write one: **mini window ✎ button**: a single text field opens
   right below the button, focused; `Enter` adds the entry to the running
   task's slice (if nothing runs: to the last task, no slice), `Esc` closes.
-  Log input line of the **Day** tab (`Ctrl+L` focuses it, `Enter` adds; if a
+  Log input line of the **Journal** tab (`Ctrl+L` focuses it, `Enter` adds; if a
   slice is selected, its task is chosen and the entry goes into that slice;
   the placeholder says where it goes). "Log entry…" dialog (tray menu, mini
   window menu, context menu of a slice or a task): task, day and the slice of
   that task on that day, or no slice. Task picker with a leading `+`
   (`+ fixed the build` logs for the running task), `unruh log add`.
-- The Day tab shows each entry as a bullet in the card of its slice (also in
+- The Journal tab shows each entry as a bullet in the card of its slice (also in
   the time slices panel of a task); entries without a slice appear in a card
   per task after the slices. Double-click edits, right-click deletes. The day
   as Markdown: copy button (`Ctrl+Shift+C`; tray: "Copy today's log as

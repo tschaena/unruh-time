@@ -64,7 +64,7 @@ switching between the two kinds.
 dotnet run --project src/UnruhTime.App
 ```
 
-Main window: tabs Tasks, Day and Report (`Ctrl+1`…`Ctrl+3`). Beside the
+Main window: tabs Tasks, Journal and Report (`Ctrl+1`…`Ctrl+3`). Beside the
 task list a resizable panel shows the time slices of the selected task
 (clock button in the toolbar or `Ctrl+T`). The list shows per task the time
 as "actual / planned" with a thin progress bar (red when over plan).
@@ -81,7 +81,7 @@ tray menu). `Ctrl+Alt+G` opens the task picker from anywhere: type to find a
 task and press `Enter`, or type a new name to create and start it.
 `~2h` sets an estimate, `@10:30` or `@-15m` switches retroactively.
 
-Fixing time afterwards: open the **Day** tab (`Ctrl+D`, tray or mini
+Fixing time afterwards: open the **Journal** tab (`Ctrl+D`, tray or mini
 window) or the **Time slices** panel beside the task list (`Ctrl+T`). There you can edit,
 add, delete, **split** (forgot to switch: drag the slider to the real switch
 time and give one part to another task) and **reassign** slices; "Fill…" on
@@ -102,12 +102,12 @@ the phase the default and close the previous default phase.
 
 Log book for your daily journal: write down what you did during the day.
 An entry belongs to the time slice in which you did it (if any), and the
-**Day** tab shows it right in that slice's card. Fastest way: the ✎ button of
+**Journal** tab shows it right in that slice's card. Fastest way: the ✎ button of
 the mini window opens a single text field right below it, `Enter` adds the
-entry to the running task's slice. Or use the log line of the Day tab
+entry to the running task's slice. Or use the log line of the Journal tab
 (`Ctrl+L`, `Enter` adds; select a slice first to log into it), the tray
 menu ("Log entry…"), `+ what I did` in the task picker, or "Add log entry…"
-in the context menu of a slice or a task. "Copy Markdown" in the Day tab
+in the context menu of a slice or a task. "Copy Markdown" in the Journal tab
 (`Ctrl+Shift+C`, or tray → "Copy today's log as Markdown") copies the day
 as bullets grouped by task, ready to paste into Obsidian: every task you
 tracked time on or logged that day, with its entries as sub-bullets. Give a task a

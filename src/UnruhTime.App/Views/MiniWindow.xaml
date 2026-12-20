@@ -28,7 +28,7 @@
             <ContextMenu>
                 <MenuItem Header="Open Unruh Time" Command="{Binding OpenMainCommand}" />
                 <MenuItem Header="Switch task…" Command="{Binding SwitchCommand}" InputGestureText="{Binding HotkeyText}" />
-                <MenuItem Header="Day view…" Command="{Binding OpenDayViewCommand}" />
+                <MenuItem Header="Journal" Command="{Binding OpenDayViewCommand}" />
                 <MenuItem Header="Quick log entry" Command="{Binding QuickLogCommand}" />
                 <MenuItem Header="Log entry with task and slice…" Command="{Binding LogEntryCommand}" />
                 <Separator />
