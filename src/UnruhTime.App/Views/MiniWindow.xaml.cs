@@ -25,7 +25,10 @@ public partial class MiniWindow : Window
     /// <summary>The card sticks to the top screen edge when released within this distance (at 100 % zoom).</summary>
     private const double SnapDistance = 24;
 
-    private const double IdleOpacity = 0.8;
+    public const double DefaultOpacity = 0.8;
+    public const double MinOpacity = 0.3;
+
+    private double _idleOpacity = DefaultOpacity;
 
     private double _baseWidth = DefaultWidth;
     private double _scale = 1;
@@ -42,14 +45,25 @@ public partial class MiniWindow : Window
         Deactivated += (_, _) => viewModel.IsQuickLogOpen = false;
 
         // slightly see-through while idle, fully opaque under the mouse or while it has the focus
-        Opacity = IdleOpacity;
+        Opacity = _idleOpacity;
         MouseEnter += (_, _) => UpdateOpacity();
         MouseLeave += (_, _) => UpdateOpacity();
         Activated += (_, _) => UpdateOpacity();
         Deactivated += (_, _) => UpdateOpacity();
     }
 
-    private void UpdateOpacity() => Opacity = IsMouseOver || IsActive ? 1 : IdleOpacity;
+    /// <summary>How opaque the window is while the mouse is elsewhere and it has no focus (0.3–1).</summary>
+    public double IdleOpacity
+    {
+        get => _idleOpacity;
+        set
+        {
+            _idleOpacity = Math.Clamp(value, MinOpacity, 1);
+            UpdateOpacity();
+        }
+    }
+
+    private void UpdateOpacity() => Opacity = IsMouseOver || IsActive ? 1 : _idleOpacity;
 
     /// <summary>Keeps the window on the screen; its transparent top margin may reach over the top edge.</summary>
     public void FitToScreen()

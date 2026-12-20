@@ -32,6 +32,7 @@ public partial class SettingsDialog : Window
         }
 
         DecimalBox.IsChecked = app.Settings.GetBool(ReportViewModel.DecimalHoursKey, false);
+        OpacitySlider.Value = Math.Round(shell.MiniOpacity * 100);
         AbsenceBox.IsChecked = app.Absence.Enabled;
         ThresholdBox.Text = app.Absence.Threshold.TotalMinutes.ToString(CultureInfo.InvariantCulture);
         ResumeGapBox.Text = app.Tracking.ResumeGap.TotalSeconds.ToString(CultureInfo.InvariantCulture);
@@ -112,6 +113,7 @@ public partial class SettingsDialog : Window
             _app.Settings.Set(ResumeSettings.GapKey,
                 resumeGap == ResumeSettings.DefaultGap ? null : resumeGap.TotalSeconds.ToString(CultureInfo.InvariantCulture));
             _shell.SetDecimalHours(DecimalBox.IsChecked == true);
+            _shell.SetMiniOpacity(OpacitySlider.Value / 100);
 
             if (AutostartBox.IsChecked == true)
             {

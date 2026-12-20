@@ -18,6 +18,7 @@ public sealed class AppShell : IDisposable
     private const string MiniTopKey = "mini.top";
     private const string MiniWidthKey = "mini.width";
     private const string MiniScaleKey = "mini.scale";
+    private const string MiniOpacityKey = "mini.opacity";
     private const string TrayHintShownKey = "tray.hintShown";
 
     private readonly UnruhApp _app;
@@ -64,6 +65,7 @@ public sealed class AppShell : IDisposable
 
         _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView, ShowLogEntry);
         _mini = new MiniWindow(_miniViewModel) { Icon = AppIcons.WindowIcon };
+        _mini.IdleOpacity = MiniOpacity;
         _mini.HideRequested += (_, _) => SetMiniVisible(false);
         _mini.Moved += (_, _) => SaveMiniPosition();
         _mini.Resized += (_, _) => SaveMiniSize();
@@ -281,6 +283,17 @@ public sealed class AppShell : IDisposable
             _absence.Check();
             _notifier.Notify();
         }
+    }
+
+    /// <summary>Opacity of the mini window while idle (0.3–1).</summary>
+    public double MiniOpacity
+        => Math.Clamp(_app.Settings.GetDouble(MiniOpacityKey) ?? MiniWindow.DefaultOpacity, MiniWindow.MinOpacity, 1);
+
+    public void SetMiniOpacity(double value)
+    {
+        value = Math.Clamp(value, MiniWindow.MinOpacity, 1);
+        _app.Settings.Set(MiniOpacityKey, Math.Abs(value - MiniWindow.DefaultOpacity) < 0.001 ? null : value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+        _mini.IdleOpacity = value;
     }
 
     public void SetDecimalHours(bool value) => ((MainViewModel)_main.DataContext).Report.DecimalHours = value;
