@@ -277,6 +277,9 @@ public sealed partial class SlicesViewModel : ObservableObject
     [ObservableProperty]
     public partial long? SelectedSliceId { get; private set; }
 
+    /// <summary>Raised when the user wants to see a task in the task list (Tasks tab).</summary>
+    public event EventHandler<TaskItem>? GoToTaskRequested;
+
     /// <summary>Asks the view to re-select these rows after a rebuild.</summary>
     public event EventHandler<IReadOnlyList<SliceRow>>? SelectionRestore;
 
@@ -322,6 +325,7 @@ public sealed partial class SlicesViewModel : ObservableObject
         SelectedSliceId = rows is [{ Info: { } info }] ? info.Slice.Id : null;
         Log?.SetTargetSlice(rows is [{ Info: { } target }] ? target : null);
         AddLogEntryCommand.NotifyCanExecuteChanged();
+        GoToTaskCommand.NotifyCanExecuteChanged();
         EditCommand.NotifyCanExecuteChanged();
         SplitCommand.NotifyCanExecuteChanged();
         ReassignCommand.NotifyCanExecuteChanged();
@@ -634,6 +638,16 @@ public sealed partial class SlicesViewModel : ObservableObject
     }
 
     // ---- log entries -------------------------------------------------------------------
+
+    /// <summary>Switches to the Tasks tab with the task of the selected slice selected.</summary>
+    [RelayCommand(CanExecute = nameof(SingleSliceOrLoose))]
+    private void GoToTask()
+    {
+        if (_selection is [var row] && (row.Info?.Task ?? row.LooseTask) is { } task)
+        {
+            GoToTaskRequested?.Invoke(this, task);
+        }
+    }
 
     /// <summary>Adds a log entry to the selected slice (or, for a card without slice, to its task).</summary>
     [RelayCommand(CanExecute = nameof(SingleSliceOrLoose))]

@@ -382,6 +382,9 @@
                     </ListBox.ItemContainerStyle>
                     <ListBox.ContextMenu>
                         <ContextMenu>
+                            <MenuItem Header="Go to task" Command="{Binding GoToTaskCommand}" InputGestureText="Ctrl+G"
+                                      ToolTip="Show the task of this slice in the task list" />
+                            <Separator />
                             <MenuItem Header="Edit… / fill gap…" Command="{Binding EditCommand}" InputGestureText="Enter" />
                             <MenuItem Header="Split…" Command="{Binding SplitCommand}" />
                             <MenuItem Header="Reassign…" Command="{Binding ReassignCommand}" />

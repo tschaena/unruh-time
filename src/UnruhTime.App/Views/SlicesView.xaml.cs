@@ -151,6 +151,10 @@ public partial class SlicesView : UserControl
                 _viewModel.DeleteCommand.Execute(null);
                 e.Handled = true;
                 break;
+            case Key.G when Keyboard.Modifiers == ModifierKeys.Control && _viewModel.GoToTaskCommand.CanExecute(null):
+                _viewModel.GoToTaskCommand.Execute(null);
+                e.Handled = true;
+                break;
         }
     }
 }

@@ -48,6 +48,7 @@ public sealed partial class MainViewModel : ObservableObject
         Tags = new TagsViewModel(app, notifier);
         Log = new LogViewModel(app, notifier);
         DayView.AttachLog(Log);
+        DayView.GoToTaskRequested += (_, task) => ShowTaskInList(task.Id);
         _notifier.Changed += (_, _) => Reload();
         TasksView = CollectionViewSource.GetDefaultView(Tasks);
         TasksView.Filter = FilterTask;
@@ -696,6 +697,60 @@ public sealed partial class MainViewModel : ObservableObject
         if ((row ?? SelectedTask) is { } r)
         {
             ShowSlicesOf(r.Task);
+        }
+    }
+
+    /// <summary>Raised after a task was selected by <see cref="ShowTaskInList"/>; the window scrolls it into view.</summary>
+    public event EventHandler<TaskRow>? TaskRevealed;
+
+    /// <summary>
+    /// Switches to the Tasks tab with the task selected: in its phase, even if that is closed, with
+    /// done tasks shown and a search that would hide it cleared.
+    /// </summary>
+    public void ShowTaskInList(long taskId)
+    {
+        TaskItem task;
+        try
+        {
+            task = _app.Tasks.Get(taskId);
+        }
+        catch (UnruhException)
+        {
+            return; // deleted in the meantime
+        }
+
+        var phase = _app.Phases.List(includeClosed: true).FirstOrDefault(p => p.Id == task.PhaseId);
+        if (phase is null)
+        {
+            return;
+        }
+
+        if (phase.State == PhaseState.Closed && !ShowClosedPhases)
+        {
+            ShowClosedPhases = true;
+        }
+
+        SelectedTab = 0;
+        if (SelectedPhase?.Id != phase.Id)
+        {
+            SelectedPhase = Phases.FirstOrDefault(p => p.Id == phase.Id);
+        }
+
+        if (task.State != TaskState.Open)
+        {
+            ShowDone = true;
+        }
+
+        var row = Tasks.FirstOrDefault(r => r.Id == taskId);
+        if (row is not null && !FilterTask(row))
+        {
+            SearchText = string.Empty;
+        }
+
+        SelectedTask = row;
+        if (row is not null)
+        {
+            TaskRevealed?.Invoke(this, row);
         }
     }
 

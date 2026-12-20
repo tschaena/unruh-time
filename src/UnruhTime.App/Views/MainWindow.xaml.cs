@@ -29,6 +29,12 @@ public partial class MainWindow : Window
             if (e.NewValue is MainViewModel vm)
             {
                 vm.PropertyChanged += ViewModel_PropertyChanged;
+                vm.TaskRevealed += (_, row) => Dispatcher.BeginInvoke(() =>
+                {
+                    TaskGrid.UpdateLayout();
+                    TaskGrid.ScrollIntoView(row);
+                    TaskGrid.Focus();
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
                 ApplySlicesPanel();
             }
         };
