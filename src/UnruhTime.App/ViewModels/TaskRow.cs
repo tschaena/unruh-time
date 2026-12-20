@@ -31,19 +31,19 @@ public sealed partial class TaskRow : ObservableObject
     public string StatusText => Task.State.ToString().ToLowerInvariant();
 
     /// <summary>"1:30 / 2:00" for a planned task, else just the actual time.</summary>
-    public string TimeText => Task.Planned is { } p ? $"{ActualText} / {Duration.FormatHmDisplay(p)}" : ActualText;
+    public string TimeText => Task.Planned is { } p ? $"{ActualText} / {Duration.FormatHmLabel(p)}" : ActualText;
 
     /// <summary>"+0:12" when over plan, else empty.</summary>
     public string OverText => IsOver ? DiffText : string.Empty;
 
     /// <summary>Tooltip of the time column: actual, planned and the difference.</summary>
     public string TimeToolTip => Task.Planned is { } p
-        ? $"Actual {ActualText} of planned {Duration.FormatHmDisplay(p)} ({DiffText})"
+        ? $"Actual {ActualText} of planned {Duration.FormatHmLabel(p)} ({DiffText})"
         : $"Actual {ActualText}, no plan";
 
-    public string PlannedText => Task.Planned is { } p ? Duration.FormatHmDisplay(p) : "–";
+    public string PlannedText => Task.Planned is { } p ? Duration.FormatHmLabel(p) : "–";
 
-    public string ActualText => Duration.FormatHmDisplay(_actual);
+    public string ActualText => Duration.FormatHmLabel(_actual);
 
     public string DiffText => Task.Planned is { } p ? Signed(_actual - p) : string.Empty;
 
@@ -88,5 +88,5 @@ public sealed partial class TaskRow : ObservableObject
     }
 
     private static string Signed(TimeSpan value)
-        => value > TimeSpan.Zero ? "+" + Duration.FormatHmDisplay(value) : Duration.FormatHmDisplay(value);
+        => value > TimeSpan.Zero ? "+" + Duration.FormatHmLabel(value) : Duration.FormatHmLabel(value);
 }

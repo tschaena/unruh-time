@@ -116,8 +116,8 @@ public sealed partial class MiniViewModel : ObservableObject
             TaskName = _running.Task.Name;
             Elapsed = Duration.FormatHms(now - _running.Slice.Start);
             var today = _todayAtLoad + (now - _loadedAt);
-            Today = $"today {Duration.FormatHmDisplay(today)}";
-            Detail = _running.Task.Planned is { } p ? $"planned {Duration.FormatHm(p)}" : string.Empty;
+            Today = $"today {Duration.FormatHmLabel(today)}";
+            Detail = _running.Task.Planned is { } p ? $"planned {Duration.FormatHmLabel(p)}" : string.Empty;
         }
 
         OnPropertyChanged(nameof(Tooltip));

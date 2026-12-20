@@ -186,7 +186,7 @@ public sealed partial class PickerViewModel : ObservableObject
         var exists = _tasks.Any(t => t.Phase.Id == _defaultPhase.Id && string.Equals(t.Task.Name, name, StringComparison.OrdinalIgnoreCase));
         if (name.Length > 0 && !exists)
         {
-            var planned = input.Planned is { } p ? $" · planned {Duration.FormatHm(p)}" : string.Empty;
+            var planned = input.Planned is { } p ? $" · planned {Duration.FormatHmLabel(p)}" : string.Empty;
             var closed = _closedInDefaultPhase.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
             var create = closed is null
                 ? new PickerItem($"Create “{name}”", $"new task in {_defaultPhase.Name}{planned}", null, IsCreate: true, IsRunning: false)
@@ -222,7 +222,7 @@ public sealed partial class PickerViewModel : ObservableObject
 
         if (t.Task.Planned is { } p)
         {
-            parts.Add($"planned {Duration.FormatHm(p)}");
+            parts.Add($"planned {Duration.FormatHmLabel(p)}");
         }
 
         return new PickerItem(t.Task.Name, string.Join(" · ", parts), t, IsCreate: false, IsRunning: t.Task.Id == _runningTaskId);

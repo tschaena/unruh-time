@@ -171,7 +171,7 @@ public sealed partial class ReportViewModel : ObservableObject
         Reload();
     }
 
-    private string Format(TimeSpan value) => DecimalHours ? $"{Duration.FormatHours(value)} h" : Duration.FormatHmDisplay(value);
+    private string Format(TimeSpan value) => DecimalHours ? $"{Duration.FormatHours(value)} h" : Duration.FormatHmLabel(value);
 
     public void Reload()
     {

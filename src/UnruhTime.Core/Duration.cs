@@ -74,6 +74,9 @@ public static partial class Duration
             : text;
     }
 
+    /// <summary>For the screen: <see cref="FormatHmDisplay"/> with the unit, "2:05 h", so it is not read as minutes:seconds.</summary>
+    public static string FormatHmLabel(TimeSpan value) => FormatHmDisplay(value) + " h";
+
     /// <summary>"2:05:09", "-0:30:00", "0:00:42".</summary>
     public static string FormatHms(TimeSpan value)
     {

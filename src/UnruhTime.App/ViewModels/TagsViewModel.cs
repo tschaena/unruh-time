@@ -43,7 +43,7 @@ public sealed partial class TagRow(TagSummary summary) : ObservableObject
     }
 
     private static string Describe(TagSummary s)
-        => $"{s.TaskCount} task{(s.TaskCount == 1 ? "" : "s")} · {Duration.FormatHmDisplay(s.Tracked)}"
+        => $"{s.TaskCount} task{(s.TaskCount == 1 ? "" : "s")} · {Duration.FormatHmLabel(s.Tracked)}"
            + (s.Tag.Archived ? " · archived" : string.Empty);
 }
 
@@ -372,7 +372,7 @@ public sealed partial class TagsViewModel : ObservableObject
         ChartChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private static string Cell(TimeSpan value) => value == TimeSpan.Zero ? "–" : Duration.FormatHmDisplay(value) + " h";
+    private static string Cell(TimeSpan value) => value == TimeSpan.Zero ? "–" : Duration.FormatHmLabel(value);
 
     // ---- managing tags -------------------------------------------------------------------
 

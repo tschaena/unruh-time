@@ -127,7 +127,7 @@ public sealed partial class SliceRow : ObservableObject
         }
 
         Duration = (End ?? now) - Start;
-        DurationText = Core.Duration.FormatHmDisplay(Duration);
+        DurationText = Core.Duration.FormatHmLabel(Duration);
     }
 
     private DateTimeOffset Local(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, _zone);
@@ -488,8 +488,8 @@ public sealed partial class SlicesViewModel : ObservableObject
         }
 
         var gaps = Rows.Where(r => r.IsGap).Aggregate(TimeSpan.Zero, (sum, r) => sum + r.Duration);
-        TrackedText = Duration.FormatHmDisplay(tracked);
-        GapsText = Duration.FormatHmDisplay(gaps);
+        TrackedText = Duration.FormatHmLabel(tracked);
+        GapsText = Duration.FormatHmLabel(gaps);
         CountText = slices.Count.ToString();
     }
 
@@ -604,7 +604,7 @@ public sealed partial class SlicesViewModel : ObservableObject
         var gaps = span - worked;
         if (gaps >= TimeSpan.FromMinutes(1)
             && MessageBox.Show(Owner!,
-                $"Merge these {slices.Count} slices of '{_selection[0].TaskName}'?\n\nThe gaps between them ({Duration.FormatHmDisplay(gaps)}) will count as worked time.",
+                $"Merge these {slices.Count} slices of '{_selection[0].TaskName}'?\n\nThe gaps between them ({Duration.FormatHmLabel(gaps)}) will count as worked time.",
                 "Merge time slices", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK) != MessageBoxResult.OK)
         {
             return;
@@ -619,8 +619,8 @@ public sealed partial class SlicesViewModel : ObservableObject
         var rows = _selection.Where(r => r.IsSlice).ToList();
         var total = rows.Aggregate(TimeSpan.Zero, (sum, r) => sum + r.Duration);
         var text = rows.Count == 1
-            ? $"Delete this slice of '{rows[0].TaskName}' ({rows[0].TimeText}, {Duration.FormatHmDisplay(total)})?"
-            : $"Delete these {rows.Count} slices ({Duration.FormatHmDisplay(total)} in total)?";
+            ? $"Delete this slice of '{rows[0].TaskName}' ({rows[0].TimeText}, {Duration.FormatHmLabel(total)})?"
+            : $"Delete these {rows.Count} slices ({Duration.FormatHmLabel(total)} in total)?";
         if (rows.Any(r => r.HasEntries))
         {
             text += "\n\nTheir log entries are kept, without a slice.";

@@ -29,8 +29,8 @@ public partial class AwayDialog : Window
             ? "Unruh Time was not running while you tracked"
             : "Welcome back! You were away";
         PeriodText.Text = sameDay
-            ? $"{from:HH:mm} – {to:HH:mm}  ·  {Duration.FormatHm(absence.Length)}"
-            : $"{from:ddd HH:mm} – {to:ddd HH:mm}  ·  {Duration.FormatHm(absence.Length)}";
+            ? $"{from:HH:mm} – {to:HH:mm}  ·  {Duration.FormatHmLabel(absence.Length)}"
+            : $"{from:ddd HH:mm} – {to:ddd HH:mm}  ·  {Duration.FormatHmLabel(absence.Length)}";
         DetailText.Text = $"Task: {absence.TaskName}" + (sameDay ? $"  ·  {from:dddd, d MMMM}" : string.Empty);
         KeepText.Text = $"Keep it for '{absence.TaskName}'";
 
