@@ -70,7 +70,8 @@ task list a resizable panel shows the time slices of the selected task
 as "actual / planned" with a thin progress bar (red when over plan).
 Double-click or `Enter` starts/stops a task, `Ctrl+N` new task, `F2` edit,
 `Del` delete, `Ctrl+F` search, `Ctrl+,` settings (autostart, hotkey, absence
-detection, database file). The Report tab compares planned and actual time
+detection, database file). The Report tab also shows the time per task of a single day or
+per tag, and compares planned and actual time
 per task of a phase and exports tasks or time slices as CSV/JSON. Finished phases
 can be closed (archived) or deleted from the phase menu `⋯` next to the phase selector. The app refreshes every few seconds,
 so changes made with the CLI show up automatically. Only one instance runs;

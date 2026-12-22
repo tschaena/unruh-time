@@ -195,7 +195,7 @@ public static class TaskColors
 /// The slices of one day across all tasks (day tab), or of one task (time slices tab), and the
 /// corrections: add, edit, split, reassign, delete, fill a gap.
 /// </summary>
-public sealed partial class SlicesViewModel : ObservableObject
+public sealed partial class SlicesViewModel : ObservableObject, IDayNavigation
 {
     /// <summary>Gaps shorter than this are not shown in the day view.</summary>
     private static readonly TimeSpan MinGap = TimeSpan.FromMinutes(1);
@@ -272,8 +272,20 @@ public sealed partial class SlicesViewModel : ObservableObject
     public bool HasTask => Task is not null;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Heading), nameof(IsToday))]
+    [NotifyPropertyChangedFor(nameof(Heading), nameof(IsToday), nameof(PickedDate))]
     public partial DateOnly Day { get; set; }
+
+    public DateTime? PickedDate
+    {
+        get => Day.ToDateTime(TimeOnly.MinValue);
+        set
+        {
+            if (value is { } date)
+            {
+                Day = DateOnly.FromDateTime(date);
+            }
+        }
+    }
 
     public bool IsToday => Day == LocalToday();
 

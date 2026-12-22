@@ -259,6 +259,14 @@ Status: **draft v1**, for review before implementation.
 - Durations shown as `h:mm` or decimal hours (checkbox, remembered).
 - Export from the report view to CSV / JSON (same format as the CLI):
   tasks or time slices.
+- **By day** (Report tab, "By day"): figures for tracked time, number of
+  tasks and phases, first start and last end; table of the tasks worked on
+  with phase, time on that day, share of the day, all-time total (red beyond
+  the plan), planned and status. Only the part of a slice inside the day
+  counts. Opens on the day of the Journal tab.
+- Day navigation (Journal tab and day report): previous / next day
+  (`Alt+←/→`), "Today", and a click on the date for a calendar (pick a day or type the
+  date and press `Enter`).
 
 ### 3.8 Import of a plan (clipboard, file)
 - For handing over a plan from another tool, e.g. the planning sheet at the

@@ -399,7 +399,7 @@
             <TabItem Header="Journal" ToolTip="The day: time slices with what you did in them, log input and Markdown for your journal (Ctrl+D, new log entry Ctrl+L)">
                 <views:SlicesView DataContext="{Binding DayView}" />
             </TabItem>
-            <TabItem Header="Report" ToolTip="Planned vs. actual per phase, or time per tag with its tasks and phases (Ctrl+R; Ctrl+4 for tags)">
+            <TabItem Header="Report" ToolTip="Planned vs. actual per phase, the time of a day, or time per tag with its tasks and phases (Ctrl+R; Ctrl+4 for tags)">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -409,11 +409,15 @@
                         <TextBlock Text="By" VerticalAlignment="Center" Margin="0,0,10,0" />
                         <RadioButton GroupName="ReportMode" Content="Phase" IsChecked="{Binding ReportByPhase}" MinWidth="0"
                                      Margin="0,0,12,0" AutomationProperties.Name="Report by phase" />
+                        <RadioButton GroupName="ReportMode" Content="Day" IsChecked="{Binding ReportByDay}" MinWidth="0"
+                                     Margin="0,0,12,0" AutomationProperties.Name="Report by day" />
                         <RadioButton GroupName="ReportMode" Content="Tag" IsChecked="{Binding ReportByTag}" MinWidth="0"
                                      AutomationProperties.Name="Report by tag" />
                     </StackPanel>
                     <views:ReportView Grid.Row="1" DataContext="{Binding Report}"
                                       Visibility="{Binding DataContext.ReportByPhase, RelativeSource={RelativeSource AncestorType=TabItem}, Converter={StaticResource BoolToVisibility}}" />
+                    <views:DayReportView Grid.Row="1" DataContext="{Binding DayReport}"
+                                         Visibility="{Binding DataContext.ReportByDay, RelativeSource={RelativeSource AncestorType=TabItem}, Converter={StaticResource BoolToVisibility}}" />
                     <views:TagsView Grid.Row="1" DataContext="{Binding Tags}"
                                     Visibility="{Binding DataContext.ReportByTag, RelativeSource={RelativeSource AncestorType=TabItem}, Converter={StaticResource BoolToVisibility}}" />
                 </Grid>

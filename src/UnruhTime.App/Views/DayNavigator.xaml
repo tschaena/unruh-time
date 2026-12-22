@@ -1,0 +1,68 @@
+<UserControl x:Class="UnruhTime.App.Views.DayNavigator"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Previous / next day, a the date with a calendar popup, the weekday and the way back to today.
+         The DataContext is an IDayNavigation. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- left aligned: the date column takes what the date needs, and shrinks first in a narrow window -->
+    <Grid HorizontalAlignment="Left">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Button Style="{StaticResource IconButton}" Command="{Binding PreviousDayCommand}" ToolTip="Previous day (Alt+Left)" AutomationProperties.Name="Previous day">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE76B;" />
+        </Button>
+        <Button Grid.Column="1" Style="{StaticResource IconButton}" Margin="4,0,0,0" Command="{Binding NextDayCommand}" ToolTip="Next day (Alt+Right)" AutomationProperties.Name="Next day">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE76C;" />
+        </Button>
+        <!-- the date opens the calendar, with a box to type a date -->
+        <Button x:Name="DateButton" Grid.Column="2" Margin="12,0,12,0" Padding="8,2" Background="Transparent" BorderBrush="Transparent"
+                VerticalAlignment="Center" Click="DateButton_Click" ToolTip="Pick or type a date"
+                AutomationProperties.Name="{Binding Heading, StringFormat='{}{0}: pick or type a date'}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE787;" FontSize="{StaticResource IconFontSize}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock Text="{Binding Heading}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
+                           FontFamily="Segoe UI Variable Display, Segoe UI" />
+            </DockPanel>
+        </Button>
+        <Popup x:Name="DatePopup" PlacementTarget="{Binding ElementName=DateButton}" Placement="Bottom" StaysOpen="False"
+               AllowsTransparency="True" PreviewKeyDown="Popup_PreviewKeyDown" Closed="Popup_Closed">
+            <Border Padding="12" CornerRadius="8" BorderThickness="1"
+                    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+                    BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}">
+                <StackPanel>
+                    <TextBox x:Name="DateBox" AutomationProperties.Name="Date" ToolTip="Type a date and press Enter" />
+                    <TextBlock x:Name="DateError" Text="Not a date." Margin="0,4,0,0" Visibility="Collapsed"
+                               FontSize="{StaticResource CaptionFontSize}" Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                    <Calendar x:Name="Calendar" Margin="0,8,0,0" HorizontalAlignment="Center"
+                              PreviewMouseLeftButtonUp="Calendar_MouseUp" />
+                </StackPanel>
+            </Border>
+        </Popup>
+        <Button Grid.Column="3" Content="Today" Command="{Binding TodayCommand}" VerticalAlignment="Center" Padding="10,4">
+            <Button.Style>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                    <Setter Property="Visibility" Value="Visible" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsToday}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
+        </Button>
+    </Grid>
+</UserControl>

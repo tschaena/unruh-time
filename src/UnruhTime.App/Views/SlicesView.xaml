@@ -190,47 +190,14 @@
                     <TextBlock Text="{Binding CountText}" Style="{StaticResource StatValue}" />
                 </StackPanel>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Visibility="{Binding IsDayView, Converter={StaticResource BoolToVisibility}}">
-                    <Button Style="{StaticResource IconButton}" Command="{Binding PreviousDayCommand}" ToolTip="Previous day (Alt+Left)" AutomationProperties.Name="Previous day">
-                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE76B;" />
-                    </Button>
-                    <Button Style="{StaticResource IconButton}" Margin="4,0,0,0" Command="{Binding NextDayCommand}" ToolTip="Next day (Alt+Right)" AutomationProperties.Name="Next day">
-                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="{StaticResource SmallIconFontSize}" Text="&#xE76C;" />
-                    </Button>
-                </StackPanel>
+            <Grid VerticalAlignment="Center">
+                <local:DayNavigator Visibility="{Binding IsDayView, Converter={StaticResource BoolToVisibility}}" />
+                <!-- the panel of a task: its name (the day view has the navigator instead) -->
                 <TextBlock Text="{Binding Heading}" ToolTip="{Binding Heading}" FontSize="{StaticResource SubtitleFontSize}" FontWeight="SemiBold"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           FontFamily="Segoe UI Variable Display, Segoe UI">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Margin" Value="16,0,12,0" />
-                            <Style.Triggers>
-                                <!-- room for the close button of the panel -->
-                                <DataTrigger Binding="{Binding IsTaskView}" Value="True">
-                                    <Setter Property="Margin" Value="0,0,36,0" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <Button Content="Today" Command="{Binding TodayCommand}" VerticalAlignment="Center" Padding="10,4">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding IsDayView}" Value="True" />
-                                        <Condition Binding="{Binding IsToday}" Value="False" />
-                                    </MultiDataTrigger.Conditions>
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </MultiDataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-            </StackPanel>
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,36,0"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           Visibility="{Binding IsTaskView, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
 
         </DockPanel>
 

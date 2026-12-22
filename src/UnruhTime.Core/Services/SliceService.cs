@@ -49,9 +49,10 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
     }
 
     /// <summary>The local day (in the clock's time zone) as a UTC range.</summary>
-    public (DateTimeOffset From, DateTimeOffset To) DayRange(DateOnly day)
+    public (DateTimeOffset From, DateTimeOffset To) DayRange(DateOnly day) => DayRange(day, clock.LocalTimeZone);
+
+    internal static (DateTimeOffset From, DateTimeOffset To) DayRange(DateOnly day, TimeZoneInfo zone)
     {
-        var zone = clock.LocalTimeZone;
         var start = day.ToDateTime(TimeOnly.MinValue);
         var end = start.AddDays(1);
         return (new DateTimeOffset(start, zone.GetUtcOffset(start)), new DateTimeOffset(end, zone.GetUtcOffset(end)));

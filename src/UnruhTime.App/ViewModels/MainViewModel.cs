@@ -12,6 +12,9 @@ using UnruhTime.App.Views;
 
 namespace UnruhTime.App.ViewModels;
 
+/// <summary>The views of the report tab.</summary>
+public enum ReportMode { Phase, Day, Tag }
+
 public sealed partial class MainViewModel : ObservableObject
 {
     /// <summary>How often the data is re-read, to pick up changes made by the CLI.</summary>
@@ -46,6 +49,7 @@ public sealed partial class MainViewModel : ObservableObject
         TaskSlices = SlicesViewModel.ForTask(app, notifier, null);
         Report = new ReportViewModel(app, notifier);
         Tags = new TagsViewModel(app, notifier);
+        DayReport = new DayReportViewModel(app, notifier, Report, DayView.Day);
         Log = new LogViewModel(app, notifier);
         DayView.AttachLog(Log);
         DayView.GoToTaskRequested += (_, task) => ShowTaskInList(task.Id);
@@ -100,30 +104,64 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The report tab.</summary>
     public ReportViewModel Report { get; }
 
+    /// <summary>The report of one day (report tab, by day).</summary>
+    public DayReportViewModel DayReport { get; }
+
     /// <summary>The tags tab.</summary>
     public TagsViewModel Tags { get; }
 
     /// <summary>The log book (input line and Markdown of the day tab).</summary>
     public LogViewModel Log { get; }
 
-    /// <summary>0 = tasks, 1 = day, 2 = report (by phase or by tag).</summary>
+    /// <summary>0 = tasks, 1 = day, 2 = report (by phase, day or tag).</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
 
-    /// <summary>The report tab shows the time per tag with its tasks instead of the report of a phase.</summary>
+    /// <summary>What the report tab shows: the report of a phase, of a day, or the time per tag.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ReportByPhase))]
-    public partial bool ReportByTag { get; set; }
+    [NotifyPropertyChangedFor(nameof(ReportByPhase), nameof(ReportByDay), nameof(ReportByTag))]
+    public partial ReportMode ReportMode { get; set; }
 
+    // one property per radio button; unchecking is ignored, the newly checked button sets the mode
     public bool ReportByPhase
     {
-        get => !ReportByTag;
-        set => ReportByTag = !value;
+        get => ReportMode == ReportMode.Phase;
+        set => SelectReportMode(ReportMode.Phase, value);
     }
+
+    public bool ReportByDay
+    {
+        get => ReportMode == ReportMode.Day;
+        set => SelectReportMode(ReportMode.Day, value);
+    }
+
+    public bool ReportByTag
+    {
+        get => ReportMode == ReportMode.Tag;
+        set => SelectReportMode(ReportMode.Tag, value);
+    }
+
+    private void SelectReportMode(ReportMode mode, bool selected)
+    {
+        if (selected)
+        {
+            ReportMode = mode;
+        }
+    }
+
+    partial void OnReportModeChanged(ReportMode value) => UpdateReportVisibility();
+
+    private void UpdateReportVisibility() => DayReport.IsVisible = SelectedTab == 2 && ReportByDay;
 
     partial void OnSelectedTabChanged(int value)
     {
         Report.IsVisible = value == 2;
+        if (value == 2)
+        {
+            DayReport.Day = DayView.Day; // the day report opens on the day of the Journal tab
+        }
+
+        UpdateReportVisibility();
         if (value == 2 && SelectedPhase is not null)
         {
             Report.ShowPhase(SelectedPhase.Id); // the report opens on the phase of the Tasks tab
