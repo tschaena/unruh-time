@@ -9,6 +9,8 @@ public sealed record SliceInfo(TimeSlice Slice, TaskItem Task, Phase Phase);
 /// <summary>
 /// Viewing and correcting time slices: add, edit, delete, split and reassign. All changes keep the
 /// rules: slices never overlap, never lie in the future, and at most one slice is running.
+/// A slice that moves to another task is joined with neighbouring slices of that task if the gap is
+/// no larger than the resume gap (<see cref="ResumeSettings"/>).
 /// </summary>
 public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
 {
@@ -96,8 +98,14 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
             "UPDATE time_entry SET start_utc = @start, end_utc = @end, note = @note, task_id = @task WHERE id = @id",
             ("@start", ToUnix(start)), ("@end", end is { } en ? ToUnix(en) : null), ("@note", note), ("@task", taskId), ("@id", sliceId));
         MoveLogEntries(s, sliceId, taskId);
+        var result = slice with { Start = start, End = end, Note = note, TaskId = taskId };
+        if (taskId != slice.TaskId)
+        {
+            result = JoinNext(s, JoinPrevious(s, result));
+        }
+
         s.Commit();
-        return slice with { Start = start, End = end, Note = note, TaskId = taskId };
+        return result;
     }
 
     /// <summary>Deletes slices. Deleting the running slice stops tracking.</summary>
@@ -118,11 +126,25 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
     {
         using var s = db.Session();
         var taskId = TaskService.Resolve(s, task, clock.Now()).Id;
+        var moved = new List<long>();
         foreach (var id in sliceIds.Distinct())
         {
-            GetSlice(s, id);
+            if (GetSlice(s, id).TaskId != taskId)
+            {
+                moved.Add(id);
+            }
+
             s.Exec("UPDATE time_entry SET task_id = @task WHERE id = @id", ("@task", taskId), ("@id", id));
             MoveLogEntries(s, id, taskId);
+        }
+
+        // Join only after all have moved, so that the selected slices also join each other.
+        foreach (var id in moved)
+        {
+            if (FindSlice(s, id) is { } slice) // may already be part of an earlier one
+            {
+                JoinNext(s, JoinPrevious(s, slice));
+            }
         }
 
         s.Commit();
@@ -163,9 +185,22 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
             ("@after", afterId), ("@id", sliceId), ("@at", ToUnix(at)));
         MoveLogEntries(s, sliceId, beforeTask);
         MoveLogEntries(s, afterId, afterTask);
-        s.Commit();
 
-        return (slice with { End = at, TaskId = beforeTask }, new TimeSlice(afterId, afterTask, at, slice.End, slice.Note));
+        // Only the outer neighbours: joining the two parts with each other would undo the split.
+        var before = slice with { End = at, TaskId = beforeTask };
+        var after = new TimeSlice(afterId, afterTask, at, slice.End, slice.Note);
+        if (beforeTask != slice.TaskId)
+        {
+            before = JoinPrevious(s, before);
+        }
+
+        if (afterTask != slice.TaskId)
+        {
+            after = JoinNext(s, after);
+        }
+
+        s.Commit();
+        return (before, after);
     }
 
     /// <summary>
@@ -208,6 +243,15 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
                 $"A slice of '{other.Name}' ({Local(between.Start):HH:mm}) lies between them. Only neighbouring slices can be merged.");
         }
 
+        var merged = Combine(s, slices, end);
+        s.Commit();
+        return merged;
+    }
+
+    /// <summary>Makes one slice of <paramref name="slices"/> (oldest first): the first one keeps its id.</summary>
+    private static TimeSlice Combine(DbSession s, IReadOnlyList<TimeSlice> slices, DateTimeOffset? end)
+    {
+        var first = slices[0];
         var notes = slices.Select(x => x.Note).OfType<string>().Distinct().ToList();
         var note = notes.Count == 0 ? null : string.Join("; ", notes);
         foreach (var other in slices.Skip(1))
@@ -219,8 +263,38 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
         s.Exec(
             "UPDATE time_entry SET end_utc = @end, note = @note WHERE id = @id",
             ("@end", end is { } en ? ToUnix(en) : null), ("@note", note), ("@id", first.Id));
-        s.Commit();
         return first with { End = end, Note = note };
+    }
+
+    /// <summary>Joins the slice onto the one just before it, if that is of the same task and close enough.</summary>
+    private static TimeSlice JoinPrevious(DbSession s, TimeSlice slice)
+    {
+        var previous = s.QuerySingle(
+            $"SELECT {SliceColumns} FROM time_entry WHERE end_utc IS NOT NULL AND end_utc <= @start ORDER BY end_utc DESC LIMIT 1",
+            Mapping.Slice,
+            ("@start", ToUnix(slice.Start)));
+        return previous is not null && Joinable(s, previous, slice) ? Combine(s, [previous, slice], slice.End) : slice;
+    }
+
+    /// <summary>Joins the slice just after onto this one, if it is of the same task and close enough.</summary>
+    private static TimeSlice JoinNext(DbSession s, TimeSlice slice)
+    {
+        if (slice.End is not { } end)
+        {
+            return slice;
+        }
+
+        var next = s.QuerySingle(
+            $"SELECT {SliceColumns} FROM time_entry WHERE start_utc >= @end ORDER BY start_utc LIMIT 1",
+            Mapping.Slice,
+            ("@end", ToUnix(end)));
+        return next is not null && Joinable(s, slice, next) ? Combine(s, [slice, next], next.End) : slice;
+    }
+
+    private static bool Joinable(DbSession s, TimeSlice first, TimeSlice second)
+    {
+        var gap = TrackingService.GetResumeGap(s);
+        return gap > TimeSpan.Zero && first.TaskId == second.TaskId && second.Start - first.End <= gap;
     }
 
     /// <summary>The log entries written in a slice go with it when it moves to another task.</summary>
@@ -247,8 +321,11 @@ public sealed class SliceService(UnruhDatabase db, TimeProvider clock)
 
     private static string? NormalizeNote(string? note) => string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 
+    private static TimeSlice? FindSlice(DbSession s, long id)
+        => s.QuerySingle($"SELECT {SliceColumns} FROM time_entry WHERE id = @id", Mapping.Slice, ("@id", id));
+
     private static TimeSlice GetSlice(DbSession s, long id)
-        => s.QuerySingle($"SELECT {SliceColumns} FROM time_entry WHERE id = @id", Mapping.Slice, ("@id", id))
+        => FindSlice(s, id)
            ?? throw new UnruhException("This time slice no longer exists.");
 
     private static SliceInfo Info(DbSession s, TimeSlice slice)

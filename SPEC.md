@@ -81,6 +81,10 @@ Status: **draft v1**, for review before implementation.
 - **Resume instead of sliver**: starting a task whose slice ended just before
   (no other slice in between, gap ≤ the resume gap, default 30 s, setting
   0–600 s, 0 = off) continues that slice; the gap counts as worked.
+- **Join on task change**: a slice that moves to another task (reassign, edit,
+  split) is merged with the neighbouring slices of that task within the same
+  resume gap (as in *Merge time slices*, 3.5). The two parts of a split are
+  never merged with each other.
 - Times are stored in UTC, displayed in local time.
 
 ### Log entry

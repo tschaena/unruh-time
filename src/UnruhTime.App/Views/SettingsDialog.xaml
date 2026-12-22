@@ -62,7 +62,7 @@
                     <TextBlock Text="seconds" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
-                           Text="Avoids slivers of the same task after a quick stop or switch; the short gap counts as worked. 0 = always start a new slice (0–600)." />
+                           Text="Avoids slivers of the same task after a quick stop or switch; the short gap counts as worked. Also joins neighbouring slices after a reassign, task change or split. 0 = off (0–600)." />
             </StackPanel>
         </Border>
 

@@ -203,7 +203,7 @@ public sealed class TrackingService(UnruhDatabase db, TimeProvider clock)
         return previous is { End: { } end } && previous.TaskId == taskId && start - end <= gap ? previous : null;
     }
 
-    private static TimeSpan GetResumeGap(DbSession s)
+    internal static TimeSpan GetResumeGap(DbSession s)
         => s.Scalar("SELECT value FROM setting WHERE key = @key", ("@key", ResumeSettings.GapKey)) is string v
            && int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
             ? TimeSpan.FromSeconds(Math.Clamp(seconds, 0, (int)ResumeSettings.MaxGap.TotalSeconds))

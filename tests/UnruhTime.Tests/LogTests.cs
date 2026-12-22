@@ -136,7 +136,8 @@ public class LogTests : IDisposable
         _t.App.Slices.Reassign([slice.Id], _b.Id);
         Assert.Equal(_b.Id, _t.App.Log.Get(early.Id).Entry.TaskId);
 
-        _t.App.Slices.Delete([after.Id]);
+        // the reassigned slice has joined the part after it
+        _t.App.Slices.Delete([slice.Id]);
         var kept = _t.App.Log.Get(late.Id).Entry;
         Assert.Null(kept.SliceId);
         Assert.Equal("Late", kept.Text);

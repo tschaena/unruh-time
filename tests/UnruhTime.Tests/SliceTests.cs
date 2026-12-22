@@ -186,5 +186,58 @@ public class SliceTests : IDisposable
         Assert.Throws<UnruhException>(() => _t.App.Slices.Merge([x.Id]));
     }
 
+    [Fact]
+    public void ReassignJoinsNeighboursOfTheNewTask()
+    {
+        var x = _t.App.Slices.Add(_a.Id, _t.At(9, 0), _t.At(10, 0), "one");
+        var y = _t.App.Slices.Add(_b.Id, _t.At(10, 0), _t.At(11, 0), "two");
+        _t.App.Slices.Add(_a.Id, _t.At(11, 0).AddSeconds(30), _t.At(12, 0));
+        var far = _t.App.Slices.Add(_a.Id, _t.At(12, 1), _t.At(13, 0)); // gap of 60 s stays
+        var entry = _t.App.Log.Add(_b.Id, "in the moved slice", sliceId: y.Id);
+
+        _t.App.Slices.Reassign([y.Id], _a.Id);
+
+        var slices = _t.App.Slices.OfTask(_a.Id);
+        Assert.Equal([x.Id, far.Id], slices.Select(i => i.Slice.Id));
+        Assert.Equal(_t.At(12, 0), slices[0].Slice.End);
+        Assert.Equal("one; two", slices[0].Slice.Note);
+        Assert.Equal(x.Id, _t.App.Log.Get(entry.Id).Entry.SliceId);
+    }
+
+    [Fact]
+    public void ReassignKeepsTheRunningSliceRunningAndRespectsGapOff()
+    {
+        var x = _t.App.Slices.Add(_a.Id, _t.At(16, 0), _t.At(17, 0));
+        var running = _t.App.Tracking.Start(_b.Id, _t.At(17, 0));
+        _t.App.Settings.Set(ResumeSettings.GapKey, "0");
+        _t.App.Slices.Reassign([running.Id], _a.Id);
+        Assert.Equal(2, _t.App.Slices.OfTask(_a.Id).Count);
+
+        _t.App.Settings.Set(ResumeSettings.GapKey, null);
+        _t.App.Slices.Reassign([running.Id], _b.Id);
+        _t.App.Slices.Reassign([running.Id], _a.Id);
+        Assert.Equal(x.Id, _t.App.Tracking.GetRunning()!.Slice.Id);
+        Assert.Equal(_t.At(16, 0), _t.App.Tracking.GetRunning()!.Slice.Start);
+    }
+
+    [Fact]
+    public void UpdateAndSplitJoinNeighboursOfTheNewTask()
+    {
+        var x = _t.App.Slices.Add(_a.Id, _t.At(9, 0), _t.At(10, 0));
+        var y = _t.App.Slices.Add(_b.Id, _t.At(10, 0), _t.At(11, 0));
+        var updated = _t.App.Slices.Update(y.Id, y.Start, y.End, null, _a.Id);
+        Assert.Equal(x.Id, updated.Id);
+
+        _t.App.Slices.Add(_b.Id, _t.At(11, 0), _t.At(12, 0));
+        var (before, after) = _t.App.Slices.Split(x.Id, _t.At(10, 30), afterTaskId: _b.Id);
+        Assert.Equal(_t.At(10, 30), before.End);
+        Assert.Equal(_t.At(10, 30), after.Start);
+        Assert.Equal(_t.At(12, 0), after.End);
+        Assert.Single(_t.App.Slices.OfTask(_b.Id));
+
+        _t.App.Slices.Split(x.Id, _t.At(9, 30)); // same task: stays split
+        Assert.Equal(2, _t.App.Slices.OfTask(_a.Id).Count);
+    }
+
     public void Dispose() => _t.Dispose();
 }
