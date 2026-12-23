@@ -5,6 +5,8 @@ time against them, and compare planned with actual time.
 
 ![Demo: create a task that started 15 minutes ago, then look at the journal and the report](docs/demo.gif)
 
+[See more features in a longer demo](docs/features.gif) (GIF, 2 minutes)
+
 - **Fast switching**: a global hotkey (`Ctrl+Alt+G`) opens a small box to find
   or create a task and start it. A mini window always shows what is running.
 - **Fix it afterwards**: split, reassign and merge time slices, or start a task
