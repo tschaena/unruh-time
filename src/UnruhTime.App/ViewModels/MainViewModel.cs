@@ -520,18 +520,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        Run(() =>
-        {
-            _app.Tasks.Update(row.Task with
-            {
-                Name = result.Name,
-                Planned = result.Planned,
-                Description = result.Description,
-                State = result.State,
-                JournalLink = result.JournalLink,
-            });
-            _app.Tags.SetTags(row.Task.Id, result.Tags);
-        });
+        Run(() => result.ApplyTo(_app, row.Task));
     }
 
     [RelayCommand(CanExecute = nameof(HasTask))]

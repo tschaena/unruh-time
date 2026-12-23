@@ -63,7 +63,7 @@ public sealed class AppShell : IDisposable
         mainViewModel.ToggleMiniRequested += (_, _) => ToggleMiniWindow();
         mainViewModel.SettingsRequested += (_, _) => ShowSettings();
 
-        _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView, ShowLogEntry);
+        _miniViewModel = new MiniViewModel(app, _notifier, ShowTaskPicker, ShowMainWindow, () => PickerHotkeyText, ShowDayView, ShowLogEntry, EditTask);
         _mini = new MiniWindow(_miniViewModel) { Icon = AppIcons.WindowIcon };
         _mini.IdleOpacity = MiniOpacity;
         _mini.HideRequested += (_, _) => SetMiniVisible(false);
@@ -323,6 +323,29 @@ public sealed class AppShell : IDisposable
         {
             _notifier.Notify();
         }
+    }
+
+    /// <summary>Opens the edit dialog of a task from the mini window, without opening the main window.</summary>
+    public void EditTask(long taskId)
+    {
+        try
+        {
+            var task = _app.Tasks.Get(taskId);
+            var result = TaskDialog.Show(_main.IsVisible ? _main : null, "Edit task", task, _app.Tags.TagsOf(taskId), _app.Tags.List());
+            if (result is null)
+            {
+                return;
+            }
+
+            // read again: the task may have changed while the dialog was open
+            result.ApplyTo(_app, _app.Tasks.Get(taskId));
+        }
+        catch (UnruhException ex)
+        {
+            MessageBox.Show(ex.Message, "Unruh Time", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        _notifier.Notify();
     }
 
     /// <summary>Shows the log tab of the main window (today).</summary>

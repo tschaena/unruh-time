@@ -4,7 +4,22 @@ using UnruhTime.Core.Services;
 
 namespace UnruhTime.App.Views;
 
-public sealed record TaskDialogResult(string Name, TimeSpan? Planned, string? Description, TaskState State, bool StartNow, string? JournalLink, IReadOnlyList<string> Tags);
+public sealed record TaskDialogResult(string Name, TimeSpan? Planned, string? Description, TaskState State, bool StartNow, string? JournalLink, IReadOnlyList<string> Tags)
+{
+    /// <summary>Saves the values of the edit dialog to an existing task.</summary>
+    public void ApplyTo(UnruhApp app, TaskItem task)
+    {
+        app.Tasks.Update(task with
+        {
+            Name = Name,
+            Planned = Planned,
+            Description = Description,
+            State = State,
+            JournalLink = JournalLink,
+        });
+        app.Tags.SetTags(task.Id, Tags);
+    }
+}
 
 /// <summary>Creates (task = null) or edits a task.</summary>
 public partial class TaskDialog : Window
@@ -49,6 +64,15 @@ public partial class TaskDialog : Window
         Window? owner, string title, TaskItem? task, IReadOnlyList<Tag> current, IReadOnlyList<Tag> known)
     {
         var dialog = new TaskDialog(title, task, current, known) { Owner = owner };
+        if (owner is null)
+        {
+            // opened from the mini window: stay in front of other programs
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            dialog.Topmost = true;
+            dialog.ShowInTaskbar = true;
+            dialog.Loaded += (_, _) => dialog.Activate();
+        }
+
         return dialog.ShowDialog() == true ? dialog._result : null;
     }
 

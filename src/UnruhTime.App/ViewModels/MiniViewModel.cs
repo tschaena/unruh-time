@@ -22,6 +22,7 @@ public sealed partial class MiniViewModel : ObservableObject
     private readonly Func<string> _hotkeyText;
     private readonly Action _openDayView;
     private readonly Action _openLogEntry;
+    private readonly Action<long> _editTask;
     private readonly DispatcherTimer _timer;
     private RunningSlice? _running;
     private RunningSlice? _last;
@@ -29,8 +30,9 @@ public sealed partial class MiniViewModel : ObservableObject
     private DateTimeOffset _loadedAt;
     private int _ticks;
 
-    public MiniViewModel(UnruhApp app, ChangeNotifier notifier, Action openPicker, Action openMain, Func<string> hotkeyText, Action openDayView, Action openLogEntry)
+    public MiniViewModel(UnruhApp app, ChangeNotifier notifier, Action openPicker, Action openMain, Func<string> hotkeyText, Action openDayView, Action openLogEntry, Action<long> editTask)
     {
+        _editTask = editTask;
         _openLogEntry = openLogEntry;
         _openDayView = openDayView;
         _hotkeyText = hotkeyText;
@@ -50,6 +52,7 @@ public sealed partial class MiniViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartStopCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EditTaskCommand))]
     public partial bool IsRunning { get; private set; }
 
     [ObservableProperty]
@@ -67,6 +70,7 @@ public sealed partial class MiniViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartStopCommand))]
+    [NotifyCanExecuteChangedFor(nameof(EditTaskCommand))]
     public partial bool CanResume { get; private set; }
 
     /// <summary>The current task picker hotkey, e.g. "Ctrl+Alt+G".</summary>
@@ -151,6 +155,16 @@ public sealed partial class MiniViewModel : ObservableObject
 
     [RelayCommand]
     private void Switch() => _openPicker();
+
+    /// <summary>Edits the running task, or the last tracked one (e.g. to rename it).</summary>
+    [RelayCommand(CanExecute = nameof(CanStartStop))]
+    private void EditTask()
+    {
+        if (_last is not null)
+        {
+            _editTask(_last.Task.Id);
+        }
+    }
 
     [RelayCommand]
     private void OpenMain() => _openMain();

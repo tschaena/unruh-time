@@ -26,16 +26,20 @@
         </Border.Effect>
         <Border.ContextMenu>
             <ContextMenu>
-                <MenuItem Header="Open Unruh Time" Command="{Binding OpenMainCommand}" />
                 <MenuItem Header="Switch task…" Command="{Binding SwitchCommand}" InputGestureText="{Binding HotkeyText}" />
-                <MenuItem Header="Journal" Command="{Binding OpenDayViewCommand}" />
+                <MenuItem Header="Edit task…" Command="{Binding EditTaskCommand}" />
+                <Separator />
                 <MenuItem Header="Quick log entry" Command="{Binding QuickLogCommand}" />
-                <MenuItem Header="Log entry with task and slice…" Command="{Binding LogEntryCommand}" />
+                <MenuItem Header="Log entry for another task or time…" Command="{Binding LogEntryCommand}" />
                 <Separator />
-                <MenuItem Header="Larger" Click="Larger_Click" InputGestureText="Ctrl+Wheel up" />
-                <MenuItem Header="Smaller" Click="Smaller_Click" InputGestureText="Ctrl+Wheel down" />
-                <MenuItem Header="Reset size" Click="ResetSize_Click" />
+                <MenuItem Header="Open Unruh Time" Command="{Binding OpenMainCommand}" />
+                <MenuItem Header="Journal" Command="{Binding OpenDayViewCommand}" />
                 <Separator />
+                <MenuItem Header="Window size">
+                    <MenuItem Header="Larger" Click="Larger_Click" InputGestureText="Ctrl+Wheel up" />
+                    <MenuItem Header="Smaller" Click="Smaller_Click" InputGestureText="Ctrl+Wheel down" />
+                    <MenuItem Header="Reset size" Click="ResetSize_Click" />
+                </MenuItem>
                 <MenuItem Header="Hide mini window" Click="Hide_Click" />
             </ContextMenu>
         </Border.ContextMenu>

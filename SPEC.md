@@ -149,8 +149,11 @@ Status: **draft v1**, for review before implementation.
   total for that task.
 - Buttons: stop (or "resume last task" when idle) and switch / new task
   (opens the task picker, 3.3).
-- Double-click opens the main window; context menu: open, switch, day view,
-  larger, smaller, reset size, hide.
+- Double-click opens the main window. Context menu, in groups: switch task,
+  edit task (the running or else the last one, e.g. to rename it; same dialog
+  as in the main window, which stays closed); quick log entry, log entry for
+  another task or time; open, journal; window size (larger / smaller / reset),
+  hide.
 - Shown/hidden via the tray menu and a button in the main window; the
   choice is remembered. Default position: bottom right above the taskbar.
 
