@@ -4,7 +4,8 @@ A small, personal time-tracking app for Windows. Tasks are planned in named
 **planning phases**, time is tracked against them, and a report compares planned
 vs. actual time per task.
 
-Status: **draft v1**, for review before implementation.
+This describes how the app works today. For a short introduction and how to
+build it, see the [README](README.md).
 
 ---
 
@@ -20,9 +21,10 @@ Status: **draft v1**, for review before implementation.
 - Bulk-create tasks and export data from the command line (JSON / CSV).
 - Ships as a Windows build (framework-dependent, or self-contained on request), data stored in SQLite.
 
-**Non-goals (v1)**
-- Categories, tags, projects, sub-tasks — tasks are a flat list per phase.
+**Non-goals**
+- Projects, sub-tasks — tasks are a flat list per phase (tags are optional labels).
 - Multi-user, sync, cloud, billing/rates, invoices.
+- Installer and prebuilt downloads.
 - Start/end dates on phases.
 
 ---
@@ -60,14 +62,14 @@ Status: **draft v1**, for review before implementation.
   **archiving** stops offering it but keeps it on its tasks and in statistics,
   **deleting** takes it off its tasks (tasks and time stay). Merging two tasks
   unites their tags.
-- Statistics: time per tag and local calendar week (Monday to Sunday), the last N
-  weeks, empty weeks as 0, a slice crossing a week boundary split there, a running
+- Statistics: time per tag and local calendar week (Monday to Sunday), empty
+  weeks as 0, a slice crossing a week boundary split there, a running
   slice counted up to now. A task with several tags counts fully for each tag, so
   tags can add up to more than the total; the total ("All") and the time on tasks
   without a tag ("No tag") are shown separately.
 - GUI: *Report* tab, "By tag" (`Ctrl+4`; "By phase" is the planned-vs-actual report): tag list (tick to chart, `F2` rename/merge, context
-  menu rename/merge into…/archive/delete), grouped bars of hours per week, a table of the same
-  figures, and the tasks of the ticked tags grouped by phase (time in the shown weeks and in total, subtotal per phase). Tags are set in the task dialog, shown in the task list (and found by its search). CLI: `unruh tag list|rename|merge|archive|restore|delete|stats`,
+  menu rename/merge into…/archive/delete), a date range, grouped bars of hours per week, a table of the same
+  figures, and the tasks of the ticked tags grouped by phase (time in the chosen date range and in total, subtotal per phase). Tags are set in the task dialog, shown in the task list (and found by its search). CLI: `unruh tag list|rename|merge|archive|restore|delete|stats`,
   `unruh task tags <task> <tags…>`, `unruh task add -t <tag>`.
 
 ### Time slice
@@ -176,7 +178,7 @@ Status: **draft v1**, for review before implementation.
   - The line below the list shows how the input is understood
     ("Starts at 10:30 — the running task is stopped at that time") or errors.
 - `Esc` or clicking elsewhere closes the box without changes.
-- The hotkey is configurable: tray menu "Change hotkey…" (press the new
+- The hotkey is configurable: settings, "Change…" (press the new
   combination) or `unruh config set hotkey.picker Ctrl+Alt+T`; a running app
   picks up CLI changes within a few seconds. Allowed: Ctrl/Alt/Win (+Shift)
   with A–Z, 0–9, F1–F24, Space, Insert, Delete, Home, End, PageUp/Down,
@@ -255,7 +257,7 @@ Status: **draft v1**, for review before implementation.
   heartbeat (written every minute while the user is active).
 - No absence is reported if the task was stopped or switched meanwhile.
 - Settings: `unruh config set absence.thresholdMinutes 10`,
-  `absence.enabled false`; tray menu "Detect absence" toggles it.
+  `absence.enabled false`, or the settings dialog.
 
 ### 3.7 Report
 - Report tab, per phase (opens on the phase of the Tasks tab): figures for
@@ -296,15 +298,16 @@ Status: **draft v1**, for review before implementation.
 
 ### 3.9 Tray icon and settings
 - Tray icon shows running/stopped state; tooltip = running task and time.
-- Menu: show main window, task picker, stop, day view, show/hide mini
-  window, import tasks, change hotkey, detect absence, exit.
+- Menu: open main window, switch task (picker), stop, log entry, journal, copy
+  today's journal as Markdown, show/hide mini window, import tasks, settings,
+  exit.
 - Left click on the tray icon opens the main window.
 - Closing the main window hides it to the tray (a one-time balloon explains
   this); the app ends only via "Exit". `--minimized` starts without the main
   window (for autostart).
 - Settings dialog (gear button, `Ctrl+,`, tray "Settings…"): start with
   Windows (HKCU Run entry, starts `--minimized`), report in decimal hours,
-  picker hotkey, absence detection and threshold, database file.
+  mini window opacity, resume gap, picker hotkey, absence detection and threshold, database file.
 - The database location is stored in `%LOCALAPPDATA%\UnruhTime\config.json`
   (read by the app and the CLI; `--db` and `UNRUH_DB` take precedence);
   changing it offers a restart. Existing data is not moved.
@@ -328,8 +331,8 @@ Status: **draft v1**, for review before implementation.
 - The Journal tab shows each entry as a bullet in the card of its slice (also in
   the time slices panel of a task); entries without a slice appear in a card
   per task after the slices. Double-click edits, right-click deletes. The day
-  as Markdown: copy button (`Ctrl+Shift+C`; tray: "Copy today's log as
-  Markdown") and an optional preview panel beside the slices:
+  as Markdown: copy button (`Ctrl+Shift+C`; tray: "Copy today's journal
+  as Markdown") and an optional preview panel beside the slices:
 
   ```
   - Settings page
@@ -372,6 +375,13 @@ unruh task done <task> [--phase <name>]
 unruh start <task> [--phase <name>] [--at 10:30] [--create]
 unruh stop [--at 17:45]
 unruh status
+
+unruh task tags <task> [<tags…>] [--phase <name>]  # replaces the tags; none = remove all
+unruh tag list
+unruh tag rename <old> <new>
+unruh tag merge <source> <target>
+unruh tag archive|restore|delete <name>
+unruh tag stats [--weeks <n>] [--format table|csv|json] [-o <file>]
 
 unruh task link <task> [<link>] [--phase <name>]   # no link = remove it
 unruh log add <text> [--task <task>] [--phase <name>] [--at 10:30]
@@ -468,36 +478,17 @@ are never removed by an import.
   no .NET needed on the target machine; `-Compress` halves their size but
   makes the app use ~130 MB more memory while running.
   Icon: `src/UnruhTime.App/Assets/UnruhTime.ico` (the balance wheel).
-  Installer (optional, later).
 
-### 5.1 Schema (draft)
+### 5.1 Schema
 
 ```
 phase       (id, name UNIQUE NOCASE, is_default, status, created_utc)
 task        (id, phase_id → phase, name NOCASE, description, planned_minutes NULL,
-             status, sort_order, created_utc;  UNIQUE(phase_id, name))
+             status, sort_order, journal_link, created_utc;  UNIQUE(phase_id, name))
 time_entry  (id, task_id → task, start_utc, end_utc NULL, note)
             times in Unix seconds; partial unique index = max. one running slice
-log_entry   (id, task_id → task, at_utc, text, slice_id → time_entry)  -- v2; slice_id v3; task.journal_link v2
+log_entry   (id, task_id → task, at_utc, text, slice_id → time_entry NULL)
+tag         (id, name UNIQUE NOCASE, archived)
+task_tag    (task_id → task, tag_id → tag)
 setting     (key, value)
 ```
-
----
-
-## 6. Milestones
-
-| # | Content | Done when |
-|---|---------|-----------|
-| M1 | Core, DB, CLI (phases, import/export, report, start/stop) + tests | Import a JSON, start/stop via CLI, report shows numbers |
-| M2 | Main window: phase selector, task list, live timer, edit task | Tracking works from the GUI |
-| M3 | Mini window, tray, task picker (`Ctrl+Alt+G`), retroactive switch | Daily use possible without the main window |
-| M4 | Time slices view (per task and per day), edit/split/reassign slices, move/merge tasks | "Forgot to switch" can be fixed in < 30 s |
-| M5 | Absence detection, sleep/crash handling | Away time is asked for |
-| M6 | Report view, settings, single-file build | `UnruhTime.exe` runs on a clean machine |
-
----
-
-## 7. Open points
-
-- Icon (idea: stylised balance wheel).
-- ~~Should done tasks still be startable?~~ Yes: starting a done task reopens it.

@@ -16,7 +16,7 @@ public sealed class SliceTemplateSelector : DataTemplateSelector
         => item is SliceRow { IsGap: true } ? GapTemplate : SliceTemplate;
 }
 
-/// <summary>The day tab and the time slices tab: heading, figures, timeline (day only) and slice cards.</summary>
+/// <summary>The Journal tab and the time slices panel: heading, figures, timeline (day only) and slice cards.</summary>
 public partial class SlicesView : UserControl
 {
     private bool _restoring;
