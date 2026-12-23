@@ -74,7 +74,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised when the user wants to show or hide the mini window.</summary>
     public event EventHandler? ToggleMiniRequested;
 
-    /// <summary>The day tab.</summary>
+    /// <summary>The Journal tab.</summary>
     public SlicesViewModel DayView { get; }
 
     /// <summary>The time slices panel beside the task list (follows the selected task).</summary>
@@ -107,13 +107,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The report of one day (report tab, by day).</summary>
     public DayReportViewModel DayReport { get; }
 
-    /// <summary>The tags tab.</summary>
+    /// <summary>The time per tag (report tab, by tag).</summary>
     public TagsViewModel Tags { get; }
 
-    /// <summary>The log book (input line and Markdown of the day tab).</summary>
+    /// <summary>The log book (input line and Markdown of the Journal tab).</summary>
     public LogViewModel Log { get; }
 
-    /// <summary>0 = tasks, 1 = day, 2 = report (by phase, day or tag).</summary>
+    /// <summary>0 = tasks, 1 = journal, 2 = report (by phase, day or tag).</summary>
     [ObservableProperty]
     public partial int SelectedTab { get; set; }
 
@@ -819,11 +819,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Opens the day tab with the log input line ready for a new entry (Ctrl+L).</summary>
+    /// <summary>Opens the Journal tab with the log input line ready for a new entry (Ctrl+L).</summary>
     [RelayCommand]
     public void StartLogEntry() => ShowLogFor(null);
 
-    /// <summary>Shows the day tab (today) with the log input line focused, for a task or the running one.</summary>
+    /// <summary>Shows the Journal tab (today) with the log input line focused, for a task or the running one.</summary>
     public void ShowLogFor(TaskItem? task)
     {
         SelectedTab = 1;

@@ -12,7 +12,7 @@ using UnruhTime.Core.Services;
 
 namespace UnruhTime.App.ViewModels;
 
-/// <summary>A tag in the list of the Tags tab; ticking it shows it in the chart.</summary>
+/// <summary>A tag in the list of the report by tag; ticking it shows it in the chart.</summary>
 public sealed partial class TagRow(TagSummary summary) : ObservableObject
 {
     public Tag Tag { get; private set; } = summary.Tag;

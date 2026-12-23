@@ -133,17 +133,6 @@ public sealed class AppShell : IDisposable
         _absence.Start();
     }
 
-    /// <summary>Whether absence detection is on (tray menu checkbox).</summary>
-    public bool IsAbsenceDetectionEnabled
-    {
-        get => _app.Absence.Enabled;
-        set
-        {
-            _app.Settings.SetBool(AbsenceSettings.EnabledKey, value);
-            _absence.Check();
-        }
-    }
-
     /// <summary>Shows the "welcome back" dialog; further absences wait until it is answered.</summary>
     private void ShowAbsence(Absence absence)
     {
@@ -232,7 +221,7 @@ public sealed class AppShell : IDisposable
         {
             _tray.ShowBalloon(
                 "Hotkey not available",
-                $"{_pickerHotkey} is already used by another program. Choose another one: tray menu → Change hotkey…",
+                $"{_pickerHotkey} is already used by another program. Choose another one: tray menu → Settings…",
                 warning: true);
         }
     }
@@ -305,7 +294,7 @@ public sealed class AppShell : IDisposable
         Exit();
     }
 
-    /// <summary>Shows the main window on the day tab (today).</summary>
+    /// <summary>Shows the main window on the Journal tab (today).</summary>
     public void ShowDayView()
     {
         ((MainViewModel)_main.DataContext).ShowDayView();
@@ -346,13 +335,6 @@ public sealed class AppShell : IDisposable
         }
 
         _notifier.Notify();
-    }
-
-    /// <summary>Shows the log tab of the main window (today).</summary>
-    public void ShowLog()
-    {
-        ((MainViewModel)_main.DataContext).ShowLogFor(null);
-        ShowMainWindow();
     }
 
     /// <summary>Copies today's log entries as Markdown (tray menu).</summary>

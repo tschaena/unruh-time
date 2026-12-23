@@ -192,7 +192,7 @@ public static class TaskColors
 }
 
 /// <summary>
-/// The slices of one day across all tasks (day tab), or of one task (time slices tab), and the
+/// The slices of one day across all tasks (Journal tab), or of one task (time slices panel), and the
 /// corrections: add, edit, split, reassign, delete, fill a gap.
 /// </summary>
 public sealed partial class SlicesViewModel : ObservableObject, IDayNavigation
@@ -264,7 +264,7 @@ public sealed partial class SlicesViewModel : ObservableObject, IDayNavigation
 
     public bool IsTaskView => !IsDayView;
 
-    /// <summary>The task of the time slices tab; null in the day view or if no task is chosen.</summary>
+    /// <summary>The task of the time slices panel; null in the day view or if no task is chosen.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Heading), nameof(HasTask))]
     public partial TaskItem? Task { get; private set; }
@@ -325,7 +325,7 @@ public sealed partial class SlicesViewModel : ObservableObject, IDayNavigation
     /// <summary>Asks the view to re-select these rows after a rebuild.</summary>
     public event EventHandler<IReadOnlyList<SliceRow>>? SelectionRestore;
 
-    /// <summary>Shows the slices of another task (time slices tab).</summary>
+    /// <summary>Shows the slices of another task (time slices panel).</summary>
     public void ShowTask(TaskItem? task)
     {
         if (IsDayView || Task?.Id == task?.Id && Task?.Name == task?.Name)

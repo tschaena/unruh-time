@@ -11,7 +11,7 @@ using UnruhTime.App.Views;
 
 namespace UnruhTime.App.ViewModels;
 
-/// <summary>A log entry in the log tab.</summary>
+/// <summary>A log entry in the Journal tab.</summary>
 public sealed record LogRow(LogEntryInfo Info, string TimeText, string Group)
 {
     public long Id => Info.Entry.Id;
