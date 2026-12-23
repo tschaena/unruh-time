@@ -24,6 +24,11 @@ any time. You are welcome to fork it and make it your own.
 There are **no releases or installers**, on purpose. Build it yourself, as
 described below.
 
+Versions are only Git tags such as `v0.1.0`, for a state that worked for me; below
+1.0 anything can change. A newer version may upgrade the database, and older
+versions cannot open it after that, so copy the file before you update. I use the
+issues as my own to-do list.
+
 ## Build
 
 You need 64-bit Windows and the .NET 10 SDK:
