@@ -67,6 +67,12 @@ public partial class PickerWindow : Window
 
     private void Item_Click(object sender, MouseButtonEventArgs e)
     {
+        // The items are not focusable (the text box keeps the focus), so WPF does not select them on click.
+        if (sender is FrameworkElement { DataContext: PickerItem item })
+        {
+            ViewModel.SelectedItem = item;
+        }
+
         if (ViewModel.Execute(startNow: true))
         {
             SafeClose();
