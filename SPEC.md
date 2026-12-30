@@ -245,7 +245,9 @@ build it, see the [README](README.md).
      resumes now.
 - Default answer: Discard. If the user doesn't answer, the timer keeps
   running unchanged; the dialog stays until answered (closing it = keep).
-  Further absences wait until the open dialog is answered.
+  An absence that follows while the dialog is still open extends it if the
+  user was back for less than the threshold; otherwise it waits until the
+  open dialog is answered.
 - A locked screen (also switching users) counts as absent for its whole
   duration once it reaches the threshold, even if the mouse is moved on the
   lock screen; idle time right before locking is included. Shorter locks are

@@ -32,7 +32,7 @@ public sealed class AppShell : IDisposable
     private readonly System.Windows.Threading.DispatcherTimer _screenCheck;
     private PickerWindow? _picker;
     private readonly AbsenceMonitor _absence;
-    private readonly Queue<Absence> _pendingAbsences = new();
+    private readonly List<Absence> _pendingAbsences = [];
     private AwayDialog? _awayDialog;
     private bool _exiting;
     private Hotkey _pickerHotkey = Hotkey.Default;
@@ -133,12 +133,29 @@ public sealed class AppShell : IDisposable
         _absence.Start();
     }
 
-    /// <summary>Shows the "welcome back" dialog; further absences wait until it is answered.</summary>
+    /// <summary>
+    /// Shows the "welcome back" dialog. If one is still open, an absence that followed shortly after
+    /// extends it; others wait until it is answered.
+    /// </summary>
     private void ShowAbsence(Absence absence)
     {
         if (_awayDialog is not null)
         {
-            _pendingAbsences.Enqueue(absence);
+            var last = _pendingAbsences.Count > 0 ? _pendingAbsences[^1] : _awayDialog.Absence;
+            if (_app.Absence.Merge(last, absence, _app.Tracking) is not { } merged)
+            {
+                _pendingAbsences.Add(absence);
+            }
+            else if (_pendingAbsences.Count > 0)
+            {
+                _pendingAbsences[^1] = merged;
+            }
+            else
+            {
+                _awayDialog.Update(merged);
+                _awayDialog.Activate();
+            }
+
             return;
         }
 
@@ -147,8 +164,10 @@ public sealed class AppShell : IDisposable
         _awayDialog.Closed += (_, _) =>
         {
             _awayDialog = null;
-            if (!_exiting && _pendingAbsences.TryDequeue(out var next))
+            if (!_exiting && _pendingAbsences.Count > 0)
             {
+                var next = _pendingAbsences[0];
+                _pendingAbsences.RemoveAt(0);
                 ShowAbsence(next);
             }
         };

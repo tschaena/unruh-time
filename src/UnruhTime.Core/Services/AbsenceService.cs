@@ -55,6 +55,28 @@ public sealed class AbsenceService(UnruhDatabase db, TimeProvider clock, Setting
     }
 
     /// <summary>
+    /// Joins an absence that is still waiting for an answer with the one that followed it, so the user
+    /// is asked once. Returns null if they must stay separate: another task or slice, or the user was
+    /// back for at least the threshold in between (that may have been work).
+    /// </summary>
+    public Absence? Merge(Absence open, Absence next, TrackingService tracking)
+    {
+        if (next.TaskId != open.TaskId || next.From - open.To >= Threshold
+            || tracking.GetRunning() is not { } running
+            || running.Task.Id != open.TaskId || running.Slice.Start > open.From)
+        {
+            return null;
+        }
+
+        return open with
+        {
+            To = next.To > open.To ? next.To : open.To,
+            TaskName = next.TaskName,
+            Reason = next.Reason == open.Reason ? open.Reason : AbsenceReason.Idle,
+        };
+    }
+
+    /// <summary>
     /// Applies the user's answer. The slice of the absent task that covers <see cref="Absence.From"/>
     /// is cut: the part before stays; the absent period is dropped (<see cref="AbsenceAction.Discard"/>)
     /// or given to <paramref name="assignTaskId"/>; the part after the absence stays if the slice had

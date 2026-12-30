@@ -239,6 +239,32 @@ public class AbsenceServiceTests : IDisposable
     }
 
     [Fact]
+    public void AbsenceShortlyAfterAnUnansweredOneIsMerged()
+    {
+        var open = Away(10, 0, 10, 30) with { Reason = AbsenceReason.AppNotRunning };
+
+        var merged = _t.App.Absence.Merge(open, Away(10, 31, 10, 45), _t.App.Tracking);
+
+        Assert.Equal(Away(10, 0, 10, 45), merged);
+        _t.App.Absence.Resolve(merged!, AbsenceAction.Discard);
+        Assert.Equal(_t.At(10, 45), _t.App.Tracking.GetRunning()!.Slice.Start);
+    }
+
+    [Fact]
+    public void AbsencesWithWorkInBetweenStaySeparate()
+        => Assert.Null(_t.App.Absence.Merge(Away(10, 0, 10, 30), Away(10, 35, 10, 45), _t.App.Tracking));
+
+    [Fact]
+    public void AbsencesOfDifferentSlicesStaySeparate()
+    {
+        _t.Clock.Now = _t.At(10, 31);
+        _t.App.Tracking.Stop();
+        _t.Clock.Now = _t.At(10, 33);
+        _t.App.Tracking.Start(_a.Id);
+        Assert.Null(_t.App.Absence.Merge(Away(10, 0, 10, 30), Away(10, 33, 10, 45), _t.App.Tracking));
+    }
+
+    [Fact]
     public void AppNotRunningIsDetectedFromTheHeartbeat()
     {
         _t.Clock.Now = _t.At(10, 0);

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using UnruhTime.Core;
 using UnruhTime.App.Shell;
@@ -18,10 +19,28 @@ public partial class AwayDialog : Window
     {
         InitializeComponent();
         _app = app;
-        Absence = absence;
         Icon = AppIcons.WindowIcon;
 
-        var zone = app.Clock.LocalTimeZone;
+        _choices = TaskChoices.Load(app, exclude: absence.TaskId);
+        TaskBox.ItemsSource = _choices;
+        TaskHint.Text = $"Typing a new name creates a task in '{app.Phases.GetDefault().Name}'.";
+        Update(absence);
+
+        DiscardOption.IsChecked = true;
+        Loaded += (_, _) => DiscardOption.Focus();
+    }
+
+    public Absence Absence { get; private set; }
+
+    /// <summary>Raised after the answer was applied (not for "keep").</summary>
+    public event EventHandler? Applied;
+
+    /// <summary>Shows this absence (also when it got longer while the dialog is open); the chosen answer stays.</summary>
+    [MemberNotNull(nameof(Absence))]
+    public void Update(Absence absence)
+    {
+        Absence = absence;
+        var zone = _app.Clock.LocalTimeZone;
         var from = TimeZoneInfo.ConvertTime(absence.From, zone);
         var to = TimeZoneInfo.ConvertTime(absence.To, zone);
         var sameDay = from.Date == to.Date;
@@ -34,22 +53,10 @@ public partial class AwayDialog : Window
         DetailText.Text = $"Task: {absence.TaskName}" + (sameDay ? $"  ·  {from:dddd, d MMMM}" : string.Empty);
         KeepText.Text = $"Keep it for '{absence.TaskName}'";
 
-        _choices = TaskChoices.Load(app, exclude: absence.TaskId);
-        TaskBox.ItemsSource = _choices;
-        TaskHint.Text = $"Typing a new name creates a task in '{app.Phases.GetDefault().Name}'.";
-
-        var running = app.Tracking.GetRunning()?.Task.Id == absence.TaskId;
+        var running = _app.Tracking.GetRunning()?.Task.Id == absence.TaskId;
         ResumeBox.Content = $"Continue tracking '{absence.TaskName}' from {to:HH:mm}";
         ResumeBox.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
-
-        DiscardOption.IsChecked = true;
-        Loaded += (_, _) => DiscardOption.Focus();
     }
-
-    public Absence Absence { get; }
-
-    /// <summary>Raised after the answer was applied (not for "keep").</summary>
-    public event EventHandler? Applied;
 
     private void Option_Changed(object sender, RoutedEventArgs e)
     {
